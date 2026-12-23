@@ -1,11 +1,27 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Whims: Do Good Daily</title><meta name="description" content="Everyone gets the same small, good thing to do each day.">
-<link rel="icon" href="/img/icon.png"><link rel="stylesheet" href="/style.css"></head>
-<body><header><a class="brand" href="/"><img src="/img/icon.png" alt="" width="32" height="32">Whims</a></header>
-<main><div class="hero"><div class="words"><img class="crowd" src="/img/crowd.png" alt="Five hand-drawn characters with their arms in the air">
-<h1>Everyone gets the same small, good thing to do each day.</h1>
-<p>Do today's whim, save how it went, and see how the same one went for your buddies.</p>
-<p class="quiet">Coming soon to iPhone.</p></div>
-<img class="phone" src="/img/today.png" alt="The Whims app showing the whim: Sit outside for ten minutes and look around."></div></main>
-<footer><a href="/support/">Support</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a></footer></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whims: Do Good Daily</title><meta name="description" content="One small, good thing to do every day. Everyone gets the same whim.">
+<meta property="og:title" content="Whims"><meta property="og:description" content="One small, good thing to do every day."><meta property="og:image" content="https://getwhims.app/img/card.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f7f9"><link rel="icon" href="/img/icon.png"><link rel="stylesheet" href="/home.css"></head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main>
+<div id="copy">
+<canvas id="mark" role="img" aria-label="Whims"></canvas>
+<h1 aria-label="One small, good thing to do every day."><span class="wide" data-type="h1"></span><span class="slim" data-type="h1m"></span></h1>
+<p class="sub" aria-label="Everyone gets the same whim. Do it, then draw how it felt."><span data-type="sub" data-lead="1.4"></span></p>
+<form id="join" novalidate data-url="https://hemytjcyhvebvoxtoclv.supabase.co/rest/v1/rpc/join_website_list" data-key="sb_publishable_QsUe8DX1Xztfj9pkVlAdHw_k3HdEq_z">
+<input type="email" name="email" placeholder="Your email" aria-label="Your email" autocomplete="email" inputmode="email" spellcheck="false">
+<input class="trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button aria-label="Tell me when it's out"><span data-type="cta"></span></button>
+</form><p id="note" role="alert"></p>
+</div>
+<div id="thanks" aria-hidden="true"><div class="big" data-type="done"></div><div class="small" data-type="done2"></div></div>
+<div class="hint" aria-hidden="true"><svg class="loop" viewBox="0 0 120 110"><path d="M60 8c22-6 46 8 48 32 2 20-8 28-16 44-8 15-34 22-52 14C20 90 8 70 12 48 15 28 36 14 60 8Z"/></svg><span data-type="hint"></span></div>
+<div id="phone" role="img" aria-label="Whims on an iPhone. A whim arrives, and the screen fills with paint when it's done."><i class="b l1"></i><i class="b l2"></i><i class="b l3"></i><i class="b r1"></i><div class="screen"><video src="/img/app.mp4" poster="/img/app.jpg" muted loop playsinline autoplay preload="auto"></video></div></div>
+</main>
+<canvas id="front" aria-hidden="true"></canvas>
+<footer><a href="/support/" aria-label="Support"><span data-type="support"></span></a><a href="/privacy/" aria-label="Privacy policy"><span data-type="privacy"></span></a><a href="/terms/" aria-label="Terms of use"><span data-type="terms"></span></a></footer>
+<p id="said" class="sr" aria-live="polite"></p><p id="status" class="sr" role="status"></p>
+<script src="/type.js"></script><script src="/whims.js"></script>
+</body></html>
