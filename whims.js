@@ -118,10 +118,14 @@ let W = 0, H = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down:
 function size() { W = innerWidth; H = innerHeight; small = W < 720; [stage, front].forEach(c => { c.width = W * DPR; c.height = H * DPR; }); const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
 const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
 function start() {
-  size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['ghost', 'mint', 'whistle', .27, .84], ['sun', 'sun', 'glad', .5, .8], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
-  (small ? [all[0], all[3], all[4]].map((a, i) => [a[0], a[1], a[2], [.13, .5, .87][i], a[4]]) : all).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? (body === 'sun' ? box.t + 3 : H - 10) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
-  if (!reduce) setTimeout(() => { if (!drawn && !ptr.down) demo = { t: 0, x: W * (small ? .5 : .16), y: H * (small ? .84 : .34), s: u * (small ? 1.3 : 1.25) }; }, 3000);
+  size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
+  (small ? [all[0], all[2], all[3]].map((a, i) => [a[0], a[1], a[2], [.1, .5, .88][i], a[4] * .85]) : all).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? (small && body === 'sun' ? box.t + 3 : H - 10) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
+  setTimeout(sketch, 2600);
 }
+/* a faint pencil shows what the page is for, until you draw something yourself; the first shape comes to life */
+let sketches = 0; const SKETCH = ['flower', 'heart', 'star', 'cloud'];
+function sketch() { if (document.body.classList.contains('drawn')) return; if (ptr.down || held || floodTo || flood) { setTimeout(sketch, 1500); return; }
+  const n = sketches++, left = n % 2 === 0, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, n, p, x: W * (small ? (left ? .11 : .89) : (left ? .16 : .84)), y: H * (small ? .66 : .42), s: unit() * (small ? .82 : 1.45) }; }
 function say(c, index = whim++) { talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
 const hit = (x, y) => { for (let i = cast.length - 1; i >= 0; i--) { const c = cast[i]; if (!c.wait && Math.hypot(c.x - x, c.y - y) < c.r * 1.15) return c; } };
 
@@ -144,7 +148,7 @@ function alive(raw, auto) {
 const onPage = e => !e.target.closest('a,button,input,form');
 addEventListener('pointermove', e => { ptr.vx = mix(ptr.vx, e.clientX - ptr.x, .3); ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = e.pointerType === 'mouse'; ptr.over = onPage(e);
   if (held) { held.tx = ptr.x; held.ty = ptr.y; } else if (stroke) { const l = stroke[stroke.length - 1]; if (Math.hypot(l[0] - ptr.x, l[1] - ptr.y) > 3) stroke.push([ptr.x, ptr.y]); } });
-addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; demo = null; const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
+addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; if (demo) { demo = null; setTimeout(sketch, 6000); } const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
 const up = () => { ptr.down = false; if (held) { held.held = false; held.joy = 1.6; if (Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) < 8) { held.onGround = true; held.hop(460); say(held); } held = null; } if (stroke) { const s = stroke; stroke = null; if (s.length > 2) alive(s); } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', () => { ptr.seen = false; });
 
@@ -167,10 +171,10 @@ function step(d, t) {
   for (let i = 0; i < cast.length; i++) for (let k = i + 1; k < cast.length; k++) { const a = cast[i], b = cast[k]; if (a.wait || b.wait || a.born < 1 || b.born < 1 || a.held || b.held || Math.abs(a.y - b.y) > (a.r + b.r) * .9) continue; const dx = b.x - a.x, gap = (a.r + b.r) * 1.16 - Math.abs(dx); if (gap > 0) { const p = Math.min(gap * 9, 260) * (dx < 0 ? -1 : 1) * d * 10; a.vx -= p; b.vx += p; } }
   cast = cast.filter(c => c.y < H + 400); fade = fade.filter(f => (f.a -= d * 2) > 0);
   flood += clamp(floodTo - flood, -d / 1.1, d / 1.3); if (talk && (talk.t += d) > 4.2) talk = null;
-  if (demo) { demo.t += d / 1.9; if (demo.t >= 1) { alive(ghost(1), true); demo = null; } }
+  if (demo && !reduce) { demo.t += d / 2.1; if (demo.n === 0 && demo.t >= 1.15) { alive(ghost(1), true); demo = null; setTimeout(sketch, 5200); } else if (demo.t >= 1.8) { demo = null; setTimeout(sketch, 1600); } }
 }
 /* the page draws the first one itself */
-const ghost = p => { const n = 60, m = Math.max(3, Math.floor(n * p)); return Array.from({ length: m }, (_, i) => { const a = i / n * TAU - 1.2, r = .33 + .13 * Math.abs(Math.cos(a * 1.5 + .4)); return [demo.x + Math.cos(a) * r * demo.s, demo.y + Math.sin(a) * r * demo.s * .92]; }); };
+const ghost = k => demo.p.slice(0, Math.max(3, Math.ceil(demo.p.length * k))).map(q => [demo.x + q[0] * demo.s, demo.y + q[1] * demo.s]);
 
 function words(c, lines, x, y, px, lead) { c.fillStyle = INK; lines.forEach((l, i) => { c.save(); c.translate(x - l.w * px / 2000, y + i * lead); c.scale(px / 1000, px / 1000); c.fill(l.p2 || (l.p2 = new Path2D(l.d))); c.restore(); }); }
 function bubble(c, t) {
@@ -189,17 +193,17 @@ function wash(c, p, t) { /* paint from the edges in, like finishing a whim */
 const NAME = [[[0, 0], [3, 13], [6, 26], [6.5, 26], [9, 17], [12, 8], [12.5, 8], [15, 17], [18, 26], [18.5, 26], [22, 13], [25, -2]], [[34, -7], [33, 8], [33, 26]], [[33, 18], [37, 11], [42, 12], [43, 18], [43, 26]], [[53, 11], [52.5, 18], [53, 26]], [[62, 11], [62, 18], [62, 26]], [[62, 17], [66, 11], [70, 13], [71, 19], [71, 26]], [[71, 17], [75, 11], [80, 13], [81, 19], [81, 26]], [[98, 13], [93, 10], [89, 13], [91, 17], [97, 20], [96, 25], [88, 26]]];
 const mark = document.getElementById('mark'), mx = mark.getContext('2d'); mark.width = 150 * DPR; mark.height = 52 * DPR;
 function name(t) { const k = clamp((t - began - .3) / 1.1), r = rng(63 + (reduce ? 0 : Math.floor(t * 5) % 3) * 19); mx.setTransform(DPR, 0, 0, DPR, 0, 0); mx.clearRect(0, 0, 150, 52); mx.translate(15, 13); mx.scale(1.2, 1.2); const n = NAME.length;
-  NAME.forEach((s, i) => { const q = reduce ? 1 : clamp(k * n - i); if (q > 0) pen(mx, q < 1 ? s.slice(0, Math.max(2, Math.ceil(s.length * q))) : s, r, 2.7); }); if (reduce || k > .55) dot(mx, 53.5, 3, 2, r); }
+  NAME.forEach((s, i) => { const q = reduce ? 1 : clamp(k * n - i); if (q > 0) pen(mx, q < 1 ? s.slice(0, Math.max(2, Math.ceil(s.length * q))) : s, r, 3.9); }); if (reduce || k > .55) dot(mx, 53.5, 2.4, 2.6, r); }
 
 let last = 0, began = 0;
 function frame(ms) {
   const t = ms / 1000, d = Math.min(.033, t - last || .016); last = t; began = began || t; step(d, t); name(t);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); fx.setTransform(DPR, 0, 0, DPR, 0, 0); fx.clearRect(0, 0, W, H); if (flood > 0) wash(ctx, flood, t);
   for (const c of cast) if (!c.wait) { if (c.onGround && !c.held) { ctx.fillStyle = 'rgba(21,22,26,.05)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); ctx.fill(); } c.draw(fx, t); }
-  const inkLine = (p, a) => { if (p.length < 2) return; fx.save(); fx.globalAlpha = a; pen(fx, p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, rng(41 + (reduce ? 0 : Math.floor(t * 5) % 3) * 17), 4.2); fx.restore(); };
-  fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1); if (demo) { const g = ghost(easeOut(clamp(demo.t)) * .4 + demo.t * .6); inkLine(g, 1); const e = g[g.length - 1]; pencil(fx, e[0], e[1], t, 0, true); }
+  const inkLine = (p, a, col) => { if (p.length < 2) return; fx.save(); fx.globalAlpha = a; pen(fx, p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, rng(41 + (reduce ? 0 : Math.floor(t * 5) % 3) * 17), 4.2, false, col); fx.restore(); };
+  fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1); if (demo) { const k = reduce ? 1 : clamp(demo.t), g = ghost(k * k * (3 - 2 * k)), a = clamp((1.8 - demo.t) / .45); inkLine(g, a, '#b9bdc7'); if (!reduce && demo.t < 1.3) { const e = g[g.length - 1]; fx.save(); fx.globalAlpha = .5 * clamp(demo.t * 8) * clamp((1.3 - demo.t) / .2); pencil(fx, e[0], e[1], t, 0, true); fx.restore(); } }
   if (talk) bubble(fx, t);
-  if (ptr.seen && ptr.over && !demo) { const over = held || (!stroke && hit(ptr.x, ptr.y)); ptr.vx *= .9; if (over) hand(fx, ptr.x, ptr.y, t, !!held); else pencil(fx, ptr.x, ptr.y, t, clamp(ptr.vx * .012, -.25, .25), ptr.down); }
+  if (ptr.seen && ptr.over) { const over = held || (!stroke && hit(ptr.x, ptr.y)); ptr.vx *= .9; if (over) hand(fx, ptr.x, ptr.y, t, !!held); else pencil(fx, ptr.x, ptr.y, t, clamp(ptr.vx * .012, -.25, .25), ptr.down); }
   requestAnimationFrame(frame); }
 
 /* ---------- words, set in Allo as outlines ---------- */
@@ -210,10 +214,14 @@ const input = form.querySelector('input[type=email]'), note = document.getElemen
 form.addEventListener('submit', async e => { e.preventDefault(); tell(''); const email = input.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Check your email address.'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); input.focus(); return; }
   if (form.website.value) return; form.classList.add('busy');
   try { const r = await fetch(form.dataset.url, { method: 'POST', headers: { 'content-type': 'application/json', apikey: form.dataset.key }, body: JSON.stringify({ address: email }) }); if (!r.ok) throw 0;
-    input.blur(); document.body.classList.add('joined'); document.getElementById('status').textContent = "You're on the list. We'll write once, the day Whims comes out."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; }, 5200); }
+    input.blur(); document.body.classList.add('joined'); document.getElementById('status').textContent = "You're on the list. We'll email you when Whims is ready."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; document.body.classList.remove('joined'); form.reset(); }, 4400); }
   catch { tell("That didn't go through. Try again."); } form.classList.remove('busy'); });
 
+/* the word in the middle of the sentence, and whoever it belongs to */
+const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; let at = 0;
+if (!reduce) setInterval(() => { if (document.hidden || floodTo) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const c = first[small ? [0, 2, 2, 1, 0][at] : WHO[at]]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
+
 const film = phone.querySelector('video'); if (reduce) film.removeAttribute('autoplay'); else film.play().catch(() => {});
-document.body.classList.add('ready'); addEventListener('resize', size); start(); phone.addEventListener('transitionend', size); requestAnimationFrame(frame);
+document.body.classList.add('ready'); addEventListener('resize', size); start(); phone.addEventListener('transitionend', size); const first = cast.slice(); requestAnimationFrame(frame);
 window.__whims = { cast: () => cast, state: () => ({ drawn, flood }) };
 })();
