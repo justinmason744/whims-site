@@ -122,7 +122,7 @@ class Character {
   face(c, r, joy) { c.translate(this.at.x * this.s, this.at.y * this.s); c.scale(this.at.k, this.at.k); FACE[joy ? this.pose.face : this.look](c, this.s, r, this.w * .85); }
   draw(c, t) {
     const S = this.s * 1.9, b = reduce ? 0 : (Math.floor(t * 5) + this.id) % 3, j = this.joy > 0 || this.held ? 1 : 0, br = this.born, put = (img, dx = 0, dy = 0) => c.drawImage(img, -S / 2 + dx, -S / 2 + dy, S, S);
-    c.save(); c.globalAlpha = this.alpha; c.translate(this.x, this.y + this.foot * this.s); c.rotate(this.rot); c.scale(1 + this.sq, 1 - this.sq); c.translate(0, -this.foot * this.s);
+    c.save(); c.globalAlpha = this.alpha; c.translate(this.x, this.y + this.foot * this.s); c.rotate(this.rot); const zm = this.zoom || 1; c.scale(zm * (1 + this.sq), zm * (1 - this.sq)); c.translate(0, -this.foot * this.s);
     if (br >= 1) { put(this.wash); put(this.sheet('ink', j, b)); put(this.sheet('face', j, b), this.gx, this.gy); }
     else { /* coming to life: paint soaks in, the face arrives, arms grow */
       const p = easeOut(clamp(br / .45)), f = clamp((br - .4) / .25), g = easeOut(clamp((br - .6) / .4)); c.save(); c.globalAlpha = p; const k = .7 + .3 * p; c.scale(k, k); put(this.wash); c.restore();
@@ -145,35 +145,45 @@ if (invite || document.getElementById('gone')) { setType(); const pair = documen
   return; }
 
 /* ---------- the page ---------- */
-const stage = document.getElementById('stage'), ctx = stage.getContext('2d'), front = document.getElementById('front'), fx = front.getContext('2d'), phone = document.getElementById('phone'), form = document.getElementById('join'), copy = document.getElementById('copy');
-let settled = false; let W = 0, H = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, demo = null, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
-function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width = W * DPR; front.height = H * DPR; stage.width = W / 2; stage.height = H / 2; before = null; shown = -1; where(); }
+const reading = document.body.classList.contains('why'), stage = document.getElementById('stage'), ctx = stage.getContext('2d'), front = document.getElementById('front'), fx = front.getContext('2d'), phone = document.getElementById('phone'), form = document.getElementById('join'), copy = document.getElementById('copy');
+let landFor = ''; let settled = false; let W = 0, H = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
+function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width = W * DPR; front.height = H * DPR; stage.width = W / 2; stage.height = H / 2; before = null; shown = -1; where(); if (!reading && landFor !== W + 'x' + H) { landFor = W + 'x' + H; land(); } }
 /* where the phone is right now, so the sun can land on it while it's still arriving */
-function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
+function where() { if (reading) { box = { l: -1e4, r: -9e3, t: 1e6 }; return; } const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
 const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
+const ground = () => H - (reading ? 10 : small ? 20 : 30);
+/* hills in the same loose line and off-register paint, with a few flowers */
+function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? H * .17 : clamp(H * .21, 120, 210)), R0 = rng(7), k = small ? .8 : 1; el.replaceChildren(); el.style.height = h + 'px';
+  const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * (.62 + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
+  const flowers = (small ? [.26, .4, .72] : [.012, .235, .385, .45, .52, .575, .815, .972]).map((u, i) => { const x = u * W, back = i % 3 === 1; return { x, y: (back ? far : near)(x) + (back ? 5 : 8), s: (back ? 15 : 22) * k * (.85 + R0() * .3), up: (back ? 15 : 25) * k * (.8 + R0() * .5), lean: (R0() - .5) * 9, pal: ['pink', 'sun', 'sky', 'heart', 'gift'][i % 5], n: 5 + i % 2 }; });
+  const tufts = Array.from({ length: small ? 5 : 12 }, () => { const x = R0() * W; return [x, near(x) + 14 + R0() * h * .12]; });
+  const hill = (c, f, a, b, seed) => { const e = rng(seed), p1 = e() * 6, p2 = e() * 6, pts = line(x => f(x) + (small ? 0 : 6) + (small ? 1 : 3) * Math.sin(x / 37 + p1) + (small ? 1 : 2) * Math.sin(x / 13 + p2), Math.round(W / 9)); c.beginPath(); c.moveTo(-30, h + 40); pts.forEach(q => c.lineTo(...q)); c.lineTo(W + 30, h + 40); c.closePath(); const g = c.createLinearGradient(0, h * .2, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.globalAlpha = .5; c.strokeStyle = a; c.lineWidth = 7; if (BLUR) c.filter = 'blur(3px)'; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...q)); c.stroke(); if (BLUR) c.filter = 'none'; c.globalAlpha = .07; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, W, h); c.restore(); };
+  const bloom = (c, f, r) => { const tx = f.x + f.lean, ty = f.y - f.up, w = Math.max(1.6, f.s * .11); curve(c, f.x, f.y, f.x + f.lean * .1, f.y - f.up * .5, tx, ty, r, w); curve(c, f.x, f.y - f.up * .3, f.x + f.s * .3, f.y - f.up * .62, f.x + f.s * .5, f.y - f.up * .45, r, w * .9); const p = polar(40, a => f.s * (.38 + .14 * Math.abs(Math.cos(a * f.n / 2)))); c.save(); c.translate(tx, ty - f.s * .3); paint(c, p, f.pal, f.s, f.n + f.x); pen(c, p.filter((_, i) => i % 2 === 0), r, w, true); pen(c, ring(7, a => [Math.cos(a) * f.s * .11, Math.sin(a) * f.s * .11]), r, w * .9, true); c.restore(); };
+  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, h * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + 'px'; c.scale(DPR, DPR);
+    hill(c, far, '#dcefd6', '#eef7ea', 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); flowers.filter((_, i) => i % 3 === 1).forEach(f => bloom(c, f, r));
+    hill(c, near, '#bfe3b9', '#def1d8', 8); pen(c, line(near, Math.round(W / 60)), r, 2.8 * k + .3); tufts.forEach(([x, y]) => { pen(c, [[x, y], [x - 4, y - 8]], r, 1.8); pen(c, [[x + 4, y], [x + 5, y - 11]], r, 1.8); pen(c, [[x + 8, y], [x + 13, y - 7]], r, 1.8); }); flowers.filter((_, i) => i % 3 !== 1).forEach(f => bloom(c, f, r)); el.append(o); } }
 function start() {
-  size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
-  const spots = reduce ? [.075, .175, .27, .39, .5, .945] : [.075, .19, .27, .33, .47, .945];
-  (small ? [all[0], all[2], all[3]].map((a, i) => [a[0], a[1], a[2], [.1, .5, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]])).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? (small && body === 'sun' ? box.t + 3 : H - 10) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
+  size(); if (reading) { document.body.classList.add('ready'); return; } const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
+  const spots = reduce ? [.07, .165, .3, .76, .655, .885] : [.07, .17, .31, .4, .655, .885];
+  (small ? [all[0], all[3], all[2]].map((a, i) => [a[0], a[1], a[2], [.1, .5, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]])).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = reduce ? (body === 'star' ? box.t + 3 : ground()) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
   if (reduce) { document.body.classList.add('ready'); return; }
-  cast.filter(c => c.body === 'sun').forEach(c => cast.splice(cast.indexOf(c), 1)); cast.forEach(c => { c.wait += 2.5; });
-  const sun = new Character({ body: 'sun', pal: 'sun', look: 'glad', s: u * (small ? .95 : .9) }); sun.x = small ? W / 2 : (box.l + box.r) / 2; sun.y = H * (small ? .27 : .42); sun.alpha = 0;
-  const ring = BODY.sun(), rays = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + .15, z = .55 + (i % 2) * .05; return [[Math.cos(a) * .45, Math.sin(a) * .45], [Math.cos(a) * (.45 + z) / 2, Math.sin(a) * (.45 + z) / 2], [Math.cos(a) * z, Math.sin(a) * z]]; });
-  opening = { t: -.25, sun, lines: [[...ring, ring[0], ring[1]], ...rays].map(l => l.map(q => [sun.x + q[0] * sun.s, sun.y + q[1] * sun.s])) };
+  cast.filter(c => c.body === 'star').forEach(c => cast.splice(cast.indexOf(c), 1)); cast.forEach(c => { c.wait += 2.6; });
+  const star = new Character({ body: 'star', pal: 'star', look: 'joy', s: u * (small ? .92 : .9), born: 0, perch: true }); star.pose = { ...star.pose, rest: STAR, joy: STAR, face: 'joy' }; star.zoom = small ? 2.3 : 2.1; star.x = W / 2; star.y = H / 2 + star.foot * star.s * (star.zoom - 1);
+  const z = star.s * star.zoom, p = BODY.star(); opening = { t: -.25, star, line: [...p, p[0], p[1]].map(q => [W / 2 + q[0] * z, H / 2 + q[1] * z]) };
 }
-/* the page opens with a pencil drawing a sun, which wakes up, jumps and lands on the phone as everything else arrives */
-let opening = null; const RING = .95, RAY = .085, WAKE = .7;
-function open_(d) { const o = opening, done = RING + RAY * 10; o.t += d;
-  if (o.t > done && !o.in) { o.in = true; o.sun.still = true; cast.push(o.sun); }
-  if (o.in) o.sun.alpha = clamp((o.t - done) / .3);
-  if (o.t > done + WAKE) { const c = o.sun, land = phone.offsetTop - c.foot * c.s; c.still = false; c.rides = true; c.onGround = false; c.joy = 1.6; c.vy = -Math.min(1180, Math.sqrt(5200 * Math.max(60, c.y - land + 70))); c.vsq = -3; opening = null; document.body.classList.add('ready'); setTimeout(sketch, 6500); } }
-function openingInk(now) { const o = opening, done = RING + RAY * 10, a = 1 - clamp((o.t - done) / .3); if (o.t < 0 || !a) return; let tip = null;
-  o.lines.forEach((l, i) => { const k = i ? clamp((o.t - RING - (i - 1) * RAY) / (RAY * .7)) : clamp(o.t / RING), e = i ? k : k * k * (3 - 2 * k); if (k <= 0) return; const n = e * (l.length - 1), p = l.slice(0, Math.floor(n) + 1), f = n % 1; if (f) { const q = l[Math.floor(n)], w = l[Math.floor(n) + 1]; p.push([mix(q[0], w[0], f), mix(q[1], w[1], f)]); } tip = p[p.length - 1]; if (p.length < 2) return; now.push(around(p, 14)); fx.save(); fx.globalAlpha = a; pen(fx, p.length > 8 ? p.filter((_, j) => j % 2 === 0 || j === p.length - 1) : p, rng(31 + i + (Math.floor(o.t * 5) % 3) * 17), o.sun.w * (i ? .9 : 1), false); fx.restore(); });
-  if (tip && o.t < done) { now.push([tip[0] - 60, tip[1] - 70, 120, 90]); pencil(fx, tip[0], tip[1], o.t, 0, true); } }
-/* a faint pencil shows what the page is for, until you draw something yourself; the first shape comes to life */
-let sketches = 1, saidSprite = null; const SKETCH = ['flower', 'heart', 'star', 'cloud'];
-function sketch() { if (document.body.classList.contains('drawn')) return; if (ptr.down || held || floodTo || flood) { setTimeout(sketch, 1500); return; }
-  const n = sketches++, left = n % 2 === 0, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, n, p, x: W * (small ? (left ? .11 : .89) : (left ? .14 : .4)), y: small ? H * .66 : form.getBoundingClientRect().bottom + unit() * 1.2, s: unit() * (small ? .82 : 1.05) }; }
+/* the page opens with a pencil drawing a star, which comes to life, jumps and lands on the phone as everything else arrives */
+const STAR = [[1, -1.05, .26, .05], [-1, -2.1, .26, -.05]], DRAW = 1.25, LIFE = 1.05, LOOK = .45; let opening = null;
+function open_(d) { const o = opening, c = o.star; o.t += d;
+  if (o.t > DRAW && !o.in) { o.in = true; c.still = true; cast.push(c); }
+  if (o.in) c.born = clamp((o.t - DRAW) / LIFE);
+  if (o.t > DRAW + LIFE + LOOK) { const g = 2600, land = phone.offsetTop - c.foot * c.s, rise = Math.max(0, c.y - land), v = Math.sqrt(2 * g * (rise + H * .1)), T = v / g + Math.sqrt(2 * H * .1 / g);
+    c.still = false; c.rides = true; c.onGround = false; c.vy = -v; c.vx = (phone.offsetLeft + phone.offsetWidth / 2 - c.x) / T; c.fly = [c.zoom, 0, T]; c.vsq = -3; opening = null; document.body.classList.add('ready'); } }
+function openingInk(now) { const o = opening, k = clamp(o.t / DRAW), a = 1 - clamp((o.t - DRAW) / .3); if (o.t < 0 || !a) return; const l = o.line, n = k * k * (3 - 2 * k) * (l.length - 1), p = l.slice(0, Math.floor(n) + 1), f = n % 1; if (f) { const q = l[Math.floor(n)], w = l[Math.floor(n) + 1]; p.push([mix(q[0], w[0], f), mix(q[1], w[1], f)]); }
+  if (p.length < 2) return; const tip = p[p.length - 1]; now.push(around(p, 18)); fx.save(); fx.globalAlpha = a; pen(fx, p.filter((_, j) => j % 2 === 0 || j === p.length - 1), rng(31 + (Math.floor(o.t * 5) % 3) * 17), o.star.w * o.star.zoom * .8, false); fx.restore();
+  if (o.t < DRAW) { now.push([tip[0] - 60, tip[1] - 70, 120, 90]); pencil(fx, tip[0], tip[1], o.t, 0, true); } }
+/* fingers tap and scroll; only a mouse draws */
+const touch = matchMedia('(hover: none)').matches;
+let saidSprite = null;
 function say(c, index = whim++) { saidSprite = null; talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
 const hit = (x, y) => { for (let i = cast.length - 1; i >= 0; i--) { const c = cast[i]; if (!c.wait && Math.hypot(c.x - x, c.y - y) < c.r * 1.15) return c; } };
 
@@ -195,8 +205,8 @@ function alive(raw, auto) {
 /* ---------- pointer ---------- */
 const onPage = e => !e.target.closest('a,button,input,form,dialog,#phone');
 addEventListener('pointermove', e => { ptr.vx = mix(ptr.vx, e.clientX - ptr.x, .3); ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = e.pointerType === 'mouse'; ptr.over = onPage(e); aim(e.target);
-  if (held) { held.tx = ptr.x; held.ty = ptr.y; } else if (stroke) { const l = stroke[stroke.length - 1]; if (Math.hypot(l[0] - ptr.x, l[1] - ptr.y) > 3) stroke.push([ptr.x, ptr.y]); } });
-addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; if (demo) { demo = null; setTimeout(sketch, 6000); } const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
+  if (held) { held.tx = ptr.x; held.ty = ptr.y; if (!held.told && Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) >= 8) { held.told = true; say(held); } } else if (stroke) { const l = stroke[stroke.length - 1]; if (Math.hypot(l[0] - ptr.x, l[1] - ptr.y) > 3) stroke.push([ptr.x, ptr.y]); } });
+addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (e.pointerType === 'touch') return; ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; c.told = false; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
 const up = () => { ptr.down = false; if (held) { held.held = false; held.joy = 1.6; if (Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) < 8) { held.onGround = true; held.hop(460); say(held); } held = null; } if (stroke) { const s = stroke; stroke = null; if (s.length > 2) alive(s); } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', () => { ptr.seen = false; aim(); });
 
@@ -213,11 +223,11 @@ function step(d, t) {
     c.joy = Math.max(0, c.joy - d); const gx = clamp((ptr.x - c.x) / 260, -1, 1) * c.s * .035, gy = clamp((ptr.y - c.y) / 260, -1, 1) * c.s * .03, on = ptr.seen && !c.held ? 1 : 0, look = Math.abs(gx * on - c.gx) + Math.abs(gy * on - c.gy); if (look > .6) shown = -1; c.gx += (gx * on - c.gx) * Math.min(1, d * 8); c.gy += (gy * on - c.gy) * Math.min(1, d * 8);
     const foot = c.foot * c.s;
     if (c.held) { const nx = mix(c.x, c.tx, Math.min(1, d * 18)), ny = mix(c.y, c.ty, Math.min(1, d * 18)); c.vx = mix(c.vx, (nx - c.x) / d, .4); c.vy = mix(c.vy, (ny - c.y) / d, .4); c.x = nx; c.y = ny; c.rot += (clamp(c.vx / 1600, -.5, .5) - c.rot) * Math.min(1, d * 10); c.onGround = false; continue; }
-    c.vx = clamp(c.vx, -900, 900); c.vy = clamp(c.vy + 2600 * d, -1200, 1700); c.x += c.vx * d; c.y += c.vy * d; c.onGround = false;
-    let floor = H - 10; if (c.x > box.l + 8 && c.x < box.r - 8 && c.y + foot - c.vy * d <= box.t + 14 || c.rides && c.vy >= 0 && c.x > box.l && c.x < box.r) floor = box.t + 3;
+    if (c.fly) { c.fly[1] += d; const u = clamp(c.fly[1] / c.fly[2]); c.zoom = mix(c.fly[0], 1, u * u * (3 - 2 * u)); if (u >= 1) { c.fly = null; c.zoom = 1; c.vx = 0; } }
+    c.vx = clamp(c.vx, -900, 900); c.vy = clamp(c.vy + 2600 * d, c.rides ? -2400 : -1200, 1700); c.x += c.vx * d; c.y += c.vy * d; c.onGround = false;
+    let floor = ground(); if (c.perch && c.x > box.l + 8 && c.x < box.r - 8 && c.y + foot - c.vy * d <= box.t + 14 || c.rides && c.vy >= 0 && c.x > box.l && c.x < box.r) floor = box.t + 3;
     if (c.y + foot >= floor) { c.y = floor - foot; if (c.vy > 130) { c.vsq = Math.min(7, c.vy / 160); c.vy *= -.16; c.vr = c.vx * .0008; } else { c.vy = 0; c.onGround = true; } c.vx *= Math.pow(.0004, d); }
     const edge = c.s * (small ? .6 : .74); if (c.x < edge) { c.x = edge; c.vx = Math.abs(c.vx) * .2; } if (c.x > W - edge) { c.x = W - edge; c.vx = -Math.abs(c.vx) * .2; }
-    if (floor > box.t + 9 && c.y + foot > box.t + 20) { const mid = (box.l + box.r) / 2; const w = c.s * .56; if (c.x > box.l - w && c.x < mid) { c.x = Math.max(box.l - w, c.x - 900 * d); c.vx = Math.min(0, c.vx); } else if (c.x >= mid && c.x < box.r + w) { c.x = Math.min(box.r + w, c.x + 900 * d); c.vx = Math.max(0, c.vx); } }
     c.rot += c.vr * d * 60; c.vr *= Math.pow(.02, d); c.rot += -c.rot * Math.min(1, d * 6); c.vsq += (-c.sq * 320 - c.vsq * 20) * d; c.sq = clamp(c.sq + c.vsq * d, -.14, .16);
     if (!reduce && (c.nextHop -= d) < 0) { c.nextHop = 4 + Math.random() * 9; if (floodTo) c.nextHop = .4 + Math.random() * .5; c.hop(170 + Math.random() * 190); }
   }
@@ -227,11 +237,7 @@ function step(d, t) {
     const push = (a.vx - b.vx) * way; if (push > 0) { const m = (a.vx + b.vx) / 2; if (!a.held) a.vx = m; if (!b.held) b.vx = m; } }
   cast = cast.filter(c => c.alpha > 0 && c.y < H + 400); fade = fade.filter(f => (f.a -= d * 2) > 0);
   flood += clamp(floodTo - flood, -d / 1.1, d / 1.3); if (talk && (talk.t += d) > 4.2) talk = null;
-  if (demo && !reduce) { demo.t += d / 2.1; if (demo.n === 0 && demo.t >= 1.15) { alive(ghost(1), true); demo = null; setTimeout(sketch, 5200); } else if (demo.t >= 1.8) { demo = null; setTimeout(sketch, 1600); } }
 }
-/* the page draws the first one itself */
-const ghost = k => demo.p.slice(0, Math.max(3, Math.ceil(demo.p.length * k))).map(q => [demo.x + q[0] * demo.s, demo.y + q[1] * demo.s]);
-
 function words(c, lines, x, y, px, lead) { c.fillStyle = INK; lines.forEach((l, i) => { c.save(); c.translate(x - l.w * px / 2000, y + i * lead); c.scale(px / 1000, px / 1000); c.fill(outline(l)); c.restore(); }); }
 /* the bubble is drawn three times, then only placed */
 function bubble(c, t) {
@@ -271,19 +277,39 @@ function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
   const t = ms / 1000, d = Math.min(.033, t - last || .016), beat = reduce ? 0 : Math.floor(t * 5); last = t; step(d, t); pose(t);
   const wet = flood > 0; if (wet || stage.dataset.wet) { ctx.setTransform(.5, 0, 0, .5, 0, 0); ctx.clearRect(0, 0, W, H); if (wet) wash(ctx, flood, t); stage.dataset.wet = wet ? '1' : ''; stage.style.display = wet ? 'block' : 'none'; }
-  odd = !odd; const busy = opening || !settled || stroke || (demo && odd) || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
+  const busy = opening || !settled || stroke || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
   fx.setTransform(DPR, 0, 0, DPR, 0, 0); if (before) before.forEach(q => fx.clearRect(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4)); else fx.clearRect(0, 0, W, H); const now = [];
-  for (const c of cast) if (!c.wait) { const q = c.s * 1.16; now.push([c.x - q, c.y - q, q * 2, q * 2]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
+  for (const c of cast) if (!c.wait) { const q = c.s * 1.16 * (c.zoom || 1); now.push([c.x - q, c.y - q - c.s * ((c.zoom || 1) - 1), q * 2, q * 2 + c.s * ((c.zoom || 1) - 1)]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
   for (const c of cast) if (!c.wait) c.draw(fx, t);
   if (opening) openingInk(now);
   const inkLine = (p, a, col) => { if (p.length < 2) return; now.push(around(p, 14)); fx.save(); fx.globalAlpha = a; pen(fx, p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, rng(41 + (beat % 3) * 17), 4.2, false, col); fx.restore(); };
   fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1);
-  if (demo) { const k = reduce ? 1 : clamp(demo.t), g = ghost(k * k * (3 - 2 * k)), a = clamp((1.8 - demo.t) / .45); inkLine(g, a, '#b9bdc7'); if (!reduce && demo.t < 1.3) { const e = g[g.length - 1]; now.push([e[0] - 60, e[1] - 70, 120, 90]); fx.save(); fx.globalAlpha = .5 * clamp(demo.t * 8) * clamp((1.3 - demo.t) / .2); pencil(fx, e[0], e[1], t, 0, true); fx.restore(); } }
   if (talk) now.push(bubble(fx, t));
   before = now; }
-let saidShown = null, drew = 0, odd = false;
+let saidShown = null, drew = 0;
 
 setType();
+
+/* ---------- the menu, on a phone ---------- */
+const more = document.getElementById('more'), links = document.getElementById('links'), menu = open => { links.classList.toggle('open', open); more.setAttribute('aria-expanded', open); };
+more.addEventListener('click', () => menu(!links.classList.contains('open'))); addEventListener('pointerdown', e => { if (!e.target.closest('#more,#links')) menu(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+
+/* ---------- Why Whims works ---------- */
+if (reading) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0 }); q.x = x; q.y = y; return q; };
+  const box4 = (c, v, r, w) => v.slice(1).forEach((b, i) => pen(c, [v[i], [(v[i][0] + b[0]) / 2, (v[i][1] + b[1]) / 2], b], r, w));
+  const ART = {
+    crowd: [420, 100, [who('bubble', 'bubble', 'eager', 48, 56, 78, 1), who('ghost', 'mint', 'wink', 130, 46, 76), who('sun', 'sun', 'glad', 210, 54, 72, 1), who('heart', 'heart', 'shy', 290, 46, 78), who('flower', 'pink', 'glad', 372, 54, 76, 1)]],
+    reachingOut: [345, 190, [who('drop', 'sky', 'calm', 46, 118, 70), who('flower', 'leaf', 'glad', 262, 100, 124, 1)], (c, r) => pen(c, Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [86 + a * 104, 104 - a * 10 + Math.sin(a * TAU * 1.5) * 13]; }), r, 3.2)],
+    thankYou: [200, 214, [who('cloud', 'gift', 'glad', 100, 82, 118)], null, (c, r) => { const L = [16, 104], F = [100, 150], R = [184, 104], bl = [16, 198], br = [184, 198]; c.beginPath(); [L, F, R, br, bl].forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fillStyle = '#fafafb'; c.fill(); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [74, 138]], r, 3.4); box4(c, [br, [126, 138]], r, 3.4); }],
+    strangers: [300, 226, [who('star', 'star', 'wink', 84, 158, 116), who('ghost', 'bubble', 'glad', 224, 156, 104)], (c, r) => { pen(c, [[24, 18], [80, 14], [132, 18], [138, 44], [132, 70], [104, 74], [92, 92], [82, 74], [26, 70], [18, 44]], r, 3.4, true); pen(c, [[42, 38], [78, 36], [112, 39]], r, 3); pen(c, [[42, 53], [66, 52], [88, 54]], r, 3); }],
+    kindActs: [230, 226, [who('heart', 'heart', 'glad', 116, 134, 124, 1)], (c, r) => { c.save(); c.translate(116, 62); paint(c, [[-34, -14], [34, -14], [32, 26], [-32, 26]], 'sky', 74, 4); c.restore(); c.save(); c.translate(0, 16); box4(c, [[84, 38], [84, 72], [148, 72], [148, 38]], r, 3.4); box4(c, [[79, 26], [153, 26], [153, 38], [79, 38], [79, 26]], r, 3.4); box4(c, [[116, 26], [116, 72]], r, 3); [-1, 1].forEach(d => pen(c, [[116, 26], [116 + d * 10, 11], [116 + d * 18, 17], [116, 26]], r, 3)); c.restore(); }],
+    variety: [320, 150, [who('bubble', 'leaf', 'glad', 76, 76, 108, 1), who('bubble', 'leaf', 'calm', 240, 92, 76)]],
+    bye: [130, 130, [who('flower', 'pink', 'glad', 65, 60, 98, 1)]] };
+  const arts = [...document.querySelectorAll('canvas.art')].map((el, n) => { const [w, h, cast2, under, over] = ART[el.dataset.art], K = Math.max(2, DPR), c = el.getContext('2d'); el.width = w * K; el.height = h * K; el.style.setProperty('--ar', w + '/' + h);
+    const draw = () => { const t = performance.now() / 1000, b = reduce ? 0 : Math.floor(t * 5) % 3; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, w, h); if (under) under(c, rng(77 + n * 9 + b * 977)); cast2.forEach(q => q.draw(c, t)); if (over) over(c, rng(33 + n * 9 + b * 977)); }; draw(); return { el, draw, on: false }; });
+  const eye = new IntersectionObserver(es => es.forEach(e => { const a = arts.find(q => q.el === e.target); if (a) a.on = e.isIntersecting; if (e.isIntersecting) e.target.classList.add('seen'); }), { rootMargin: '0px 0px -4% 0px' });
+  if (!reduce) { document.body.classList.add('moves'); setInterval(() => document.hidden || arts.forEach(a => a.on && a.draw()), 200); } arts.forEach(a => eye.observe(a.el)); document.querySelectorAll('.in').forEach(e => eye.observe(e));
+  addEventListener('resize', size); start(); settled = true; requestAnimationFrame(frame); return; }
 
 /* ---------- the list ---------- */
 const input = form.querySelector('input[type=email]'), note = document.getElementById('note'), tell = m => { note.textContent = m; copy.classList.toggle('wrong', !!m); };
@@ -297,24 +323,16 @@ form.addEventListener('submit', async e => { e.preventDefault(); tell(''); const
 const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; let at = 0;
 if (!reduce) setInterval(() => { if (document.hidden || floodTo) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const c = first[small ? [0, 2, 2, 1, 0][at] : WHO[at]]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
 
-/* ---------- the menu, on a phone ---------- */
-const more = document.getElementById('more'), links = document.getElementById('links'), menu = open => { links.classList.toggle('open', open); more.setAttribute('aria-expanded', open); };
-more.addEventListener('click', () => menu(!links.classList.contains('open'))); addEventListener('pointerdown', e => { if (!e.target.closest('#more,#links')) menu(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
-
 /* ---------- the walkthrough ---------- */
 const tour = document.getElementById('tour'), CAST = [['sun', 'sun', 'glad'], ['star', 'star', 'wink'], ['heart', 'heart', 'shy'], ['bubble', 'bubble', 'eager'], ['flower', 'pink', 'calm']]; let page = 0, pages = null, boil = 0;
 function build() { if (pages) return; const steps = tour.querySelector('.steps'), dots = tour.querySelector('.dots'), screen = tour.querySelector('.screen');
   const scenes = [...screen.querySelectorAll('.scene')];
-  pages = CAST.map(([body, pal, look], i) => { const el = document.createElement('section'); el.className = 'step'; el.innerHTML = `<canvas aria-hidden="true"></canvas><h2 class="big" aria-label="${TYPE.tour[i]}"><span data-type="t${i}" data-align="left"></span></h2>`; steps.append(el); dots.append(document.createElement('i')); const all = [portrait(el.querySelector('canvas'), { body, pal, look, s: 62 }, 104, 104), ...[...scenes[i].querySelectorAll('canvas')].map(sticker)]; return { el, scene: scenes[i], dot: dots.lastChild, draw: () => all.forEach(f => f()) }; }); setType(steps); }
-/* a character cut out like a sticker, on a photo */
-function sticker(canvas) { const N = 190, [body, pal, look, joy] = canvas.dataset.who.split(','), q = new Character({ body, pal, look, s: 112, joy: +joy }); q.x = N / 2; q.y = N / 2; canvas.width = canvas.height = N * DPR; const c = canvas.getContext('2d'), cut = [];
-  const draw = () => { const b = reduce ? 0 : Math.floor(performance.now() / 200) % 3; if (!cut[b]) { const o = can(N * DPR, N * DPR), k = o.getContext('2d'); k.setTransform(DPR, 0, 0, DPR, 0, 0); q.draw(k, b / 5 + .01 - (q.id % 3) / 5 + 3); const e = can(N * DPR, N * DPR), z = e.getContext('2d'); z.drawImage(o, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#fff'; z.fillRect(0, 0, e.width, e.height); for (let n = 0; n < 3; n++) z.globalCompositeOperation = 'source-over', z.drawImage(e, 0, 0);
-      const out = cut[b] = can(N * DPR, N * DPR), y = out.getContext('2d'); for (let a = 0; a < 20; a++) y.drawImage(e, Math.cos(a / 20 * TAU) * 3.4 * DPR, Math.sin(a / 20 * TAU) * 3.4 * DPR); y.drawImage(e, 0, 0); y.drawImage(o, 0, 0); }
-    c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(cut[b], 0, 0); }; draw(); return draw; }
-function go(n) { page = clamp(n, 0, pages.length - 1); pages.forEach((p, i) => [p.el, p.scene, p.dot].forEach(e => e.classList.toggle('on', i === page))); tour.classList.toggle('last', page === pages.length - 1); tour.classList.toggle('first', page === 0); }
+  pages = CAST.map(([body, pal, look], i) => { const el = document.createElement('section'); el.className = 'step'; el.innerHTML = `<canvas aria-hidden="true"></canvas><h2 class="big" aria-label="${TYPE.tour[i]}"><span data-type="t${i}" data-align="left"></span></h2>`; steps.append(el); dots.append(document.createElement('i')); const all = [portrait(el.querySelector('canvas'), { body, pal, look, s: 62 }, 104, 104)]; return { el, scene: scenes[i], dot: dots.lastChild, draw: () => all.forEach(f => f()) }; }); setType(steps); }
+const clip = i => pages[i] && pages[i].scene.querySelector('video'), ready = v => { if (v && !v.src) { v.preload = 'auto'; v.src = v.dataset.src; } };
+function go(n) { page = clamp(n, 0, pages.length - 1); pages.forEach((_, i) => { if (i !== page) clip(i).pause(); }); const v = clip(page); ready(v); ready(clip(page + 1)); if (!reduce) { try { v.currentTime = 0; } catch { /* not loaded yet, so already at the start */ } v.play().catch(() => {}); } pages.forEach((p, i) => [p.el, p.scene, p.dot].forEach(e => e.classList.toggle('on', i === page))); tour.classList.toggle('last', page === pages.length - 1); }
 function openTour() { build(); go(0); tour.showModal(); tour.append(cursor); paused = true; film.pause(); if (!reduce) boil = setInterval(() => pages[page].draw(), 200); }
-tour.addEventListener('close', () => { clearInterval(boil); document.body.append(cursor); paused = false; if (!reduce) film.play().catch(() => {}); });
-tour.addEventListener('click', e => { if (e.target === tour || e.target.closest('.x')) return tour.close(); if (e.target.closest('.back')) return go(page - 1); if (!e.target.closest('.next')) return; if (page < pages.length - 1) go(page + 1); else { tour.close(); form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (!small) input.focus(); else setTimeout(() => input.focus(), 50); } });
+tour.addEventListener('close', () => { clearInterval(boil); pages.forEach((_, i) => clip(i).pause()); document.body.append(cursor); paused = false; if (!reduce) film.play().catch(() => {}); });
+tour.addEventListener('click', e => { if (e.target === tour || e.target.closest('.x')) return tour.close(); if (!e.target.closest('.next')) return; if (page < pages.length - 1) go(page + 1); else { tour.close(); form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (!small) input.focus(); else setTimeout(() => input.focus(), 50); } });
 tour.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(page + 1); if (e.key === 'ArrowLeft') go(page - 1); });
 let swipe = 0; tour.addEventListener('touchstart', e => { swipe = e.touches[0].clientX; }, { passive: true }); tour.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - swipe; if (Math.abs(dx) > 48) go(page + (dx < 0 ? 1 : -1)); });
 phone.addEventListener('click', openTour); phone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTour(); } }); phone.addEventListener('pointerenter', build, { once: true });
@@ -322,6 +340,6 @@ phone.addEventListener('click', openTour); phone.addEventListener('keydown', e =
 /* the film waits for the page, so the words and characters are never held up by it */
 const film = phone.querySelector('video'), roll = () => { if (reduce) return; film.preload = 'auto'; film.play().catch(() => {}); }; if (document.readyState === 'complete') roll(); else addEventListener('load', roll, { once: true });
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
-phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; if (opening) first.splice(small ? 1 : 2, 0, opening.sun); requestAnimationFrame(frame);
-window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, demo: !!demo, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
+phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; if (opening) first.splice(small ? 1 : 3, 0, opening.star); requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
+window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
 })();
