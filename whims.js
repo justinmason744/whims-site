@@ -146,17 +146,32 @@ if (invite || document.getElementById('gone')) { setType(); const pair = documen
 
 /* ---------- the page ---------- */
 const stage = document.getElementById('stage'), ctx = stage.getContext('2d'), front = document.getElementById('front'), fx = front.getContext('2d'), phone = document.getElementById('phone'), form = document.getElementById('join'), copy = document.getElementById('copy');
-let W = 0, H = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, demo = null, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
-function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width = W * DPR; front.height = H * DPR; stage.width = W / 2; stage.height = H / 2; before = null; shown = -1; const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
+let settled = false; let W = 0, H = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, demo = null, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
+function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width = W * DPR; front.height = H * DPR; stage.width = W / 2; stage.height = H / 2; before = null; shown = -1; where(); }
+/* where the phone is right now, so the sun can land on it while it's still arriving */
+function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
 const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
 function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
-  const spots = [.075, .175, .27, .39, .5, .945];
+  const spots = reduce ? [.075, .175, .27, .39, .5, .945] : [.075, .19, .27, .33, .47, .945];
   (small ? [all[0], all[2], all[3]].map((a, i) => [a[0], a[1], a[2], [.1, .5, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]])).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? (small && body === 'sun' ? box.t + 3 : H - 10) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
-  setTimeout(sketch, 2600);
+  if (reduce) { document.body.classList.add('ready'); return; }
+  cast.filter(c => c.body === 'sun').forEach(c => cast.splice(cast.indexOf(c), 1)); cast.forEach(c => { c.wait += 2.5; });
+  const sun = new Character({ body: 'sun', pal: 'sun', look: 'glad', s: u * (small ? .95 : .9) }); sun.x = small ? W / 2 : (box.l + box.r) / 2; sun.y = H * (small ? .27 : .42); sun.alpha = 0;
+  const ring = BODY.sun(), rays = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + .15, z = .55 + (i % 2) * .05; return [[Math.cos(a) * .45, Math.sin(a) * .45], [Math.cos(a) * (.45 + z) / 2, Math.sin(a) * (.45 + z) / 2], [Math.cos(a) * z, Math.sin(a) * z]]; });
+  opening = { t: -.25, sun, lines: [[...ring, ring[0], ring[1]], ...rays].map(l => l.map(q => [sun.x + q[0] * sun.s, sun.y + q[1] * sun.s])) };
 }
+/* the page opens with a pencil drawing a sun, which wakes up, jumps and lands on the phone as everything else arrives */
+let opening = null; const RING = .95, RAY = .085, WAKE = .7;
+function open_(d) { const o = opening, done = RING + RAY * 10; o.t += d;
+  if (o.t > done && !o.in) { o.in = true; o.sun.still = true; cast.push(o.sun); }
+  if (o.in) o.sun.alpha = clamp((o.t - done) / .3);
+  if (o.t > done + WAKE) { const c = o.sun, land = phone.offsetTop - c.foot * c.s; c.still = false; c.rides = true; c.onGround = false; c.joy = 1.6; c.vy = -Math.min(1180, Math.sqrt(5200 * Math.max(60, c.y - land + 70))); c.vsq = -3; opening = null; document.body.classList.add('ready'); setTimeout(sketch, 6500); } }
+function openingInk(now) { const o = opening, done = RING + RAY * 10, a = 1 - clamp((o.t - done) / .3); if (o.t < 0 || !a) return; let tip = null;
+  o.lines.forEach((l, i) => { const k = i ? clamp((o.t - RING - (i - 1) * RAY) / (RAY * .7)) : clamp(o.t / RING), e = i ? k : k * k * (3 - 2 * k); if (k <= 0) return; const n = e * (l.length - 1), p = l.slice(0, Math.floor(n) + 1), f = n % 1; if (f) { const q = l[Math.floor(n)], w = l[Math.floor(n) + 1]; p.push([mix(q[0], w[0], f), mix(q[1], w[1], f)]); } tip = p[p.length - 1]; if (p.length < 2) return; now.push(around(p, 14)); fx.save(); fx.globalAlpha = a; pen(fx, p.length > 8 ? p.filter((_, j) => j % 2 === 0 || j === p.length - 1) : p, rng(31 + i + (Math.floor(o.t * 5) % 3) * 17), o.sun.w * (i ? .9 : 1), false); fx.restore(); });
+  if (tip && o.t < done) { now.push([tip[0] - 60, tip[1] - 70, 120, 90]); pencil(fx, tip[0], tip[1], o.t, 0, true); } }
 /* a faint pencil shows what the page is for, until you draw something yourself; the first shape comes to life */
-let sketches = 0, saidSprite = null; const SKETCH = ['flower', 'heart', 'star', 'cloud'];
+let sketches = 1, saidSprite = null; const SKETCH = ['flower', 'heart', 'star', 'cloud'];
 function sketch() { if (document.body.classList.contains('drawn')) return; if (ptr.down || held || floodTo || flood) { setTimeout(sketch, 1500); return; }
   const n = sketches++, left = n % 2 === 0, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, n, p, x: W * (small ? (left ? .11 : .89) : (left ? .14 : .4)), y: small ? H * .66 : form.getBoundingClientRect().bottom + unit() * 1.2, s: unit() * (small ? .82 : 1.05) }; }
 function say(c, index = whim++) { saidSprite = null; talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
@@ -187,7 +202,9 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up); docume
 
 /* ---------- motion ---------- */
 function step(d, t) {
+  if (opening) open_(d); if (!settled) where();
   for (const c of cast) {
+    if (c.still) continue;
     if (c.wait > 0) { c.wait = Math.max(0, c.wait - d); continue; }
     if (c.born < 1) { c.born = Math.min(1, c.born + d / 1.5); if (c.born >= 1) { c.vy = -260; say(c); } continue; }
     /* what you drew stays a while, then fades to leave room for the next one */
@@ -197,7 +214,7 @@ function step(d, t) {
     const foot = c.foot * c.s;
     if (c.held) { const nx = mix(c.x, c.tx, Math.min(1, d * 18)), ny = mix(c.y, c.ty, Math.min(1, d * 18)); c.vx = mix(c.vx, (nx - c.x) / d, .4); c.vy = mix(c.vy, (ny - c.y) / d, .4); c.x = nx; c.y = ny; c.rot += (clamp(c.vx / 1600, -.5, .5) - c.rot) * Math.min(1, d * 10); c.onGround = false; continue; }
     c.vx = clamp(c.vx, -900, 900); c.vy = clamp(c.vy + 2600 * d, -1200, 1700); c.x += c.vx * d; c.y += c.vy * d; c.onGround = false;
-    let floor = H - 10; if (c.x > box.l + 8 && c.x < box.r - 8 && c.y + foot - c.vy * d <= box.t + 14) floor = box.t + 3;
+    let floor = H - 10; if (c.x > box.l + 8 && c.x < box.r - 8 && c.y + foot - c.vy * d <= box.t + 14 || c.rides && c.vy >= 0 && c.x > box.l && c.x < box.r) floor = box.t + 3;
     if (c.y + foot >= floor) { c.y = floor - foot; if (c.vy > 130) { c.vsq = Math.min(7, c.vy / 160); c.vy *= -.16; c.vr = c.vx * .0008; } else { c.vy = 0; c.onGround = true; } c.vx *= Math.pow(.0004, d); }
     const edge = c.s * (small ? .6 : .74); if (c.x < edge) { c.x = edge; c.vx = Math.abs(c.vx) * .2; } if (c.x > W - edge) { c.x = W - edge; c.vx = -Math.abs(c.vx) * .2; }
     if (floor > box.t + 9 && c.y + foot > box.t + 20) { const mid = (box.l + box.r) / 2; const w = c.s * .56; if (c.x > box.l - w && c.x < mid) { c.x = Math.max(box.l - w, c.x - 900 * d); c.vx = Math.min(0, c.vx); } else if (c.x >= mid && c.x < box.r + w) { c.x = Math.min(box.r + w, c.x + 900 * d); c.vx = Math.max(0, c.vx); } }
@@ -254,10 +271,11 @@ function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
   const t = ms / 1000, d = Math.min(.033, t - last || .016), beat = reduce ? 0 : Math.floor(t * 5); last = t; step(d, t); pose(t);
   const wet = flood > 0; if (wet || stage.dataset.wet) { ctx.setTransform(.5, 0, 0, .5, 0, 0); ctx.clearRect(0, 0, W, H); if (wet) wash(ctx, flood, t); stage.dataset.wet = wet ? '1' : ''; stage.style.display = wet ? 'block' : 'none'; }
-  odd = !odd; const busy = stroke || (demo && odd) || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
+  odd = !odd; const busy = opening || !settled || stroke || (demo && odd) || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
   fx.setTransform(DPR, 0, 0, DPR, 0, 0); if (before) before.forEach(q => fx.clearRect(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4)); else fx.clearRect(0, 0, W, H); const now = [];
   for (const c of cast) if (!c.wait) { const q = c.s * 1.16; now.push([c.x - q, c.y - q, q * 2, q * 2]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
   for (const c of cast) if (!c.wait) c.draw(fx, t);
+  if (opening) openingInk(now);
   const inkLine = (p, a, col) => { if (p.length < 2) return; now.push(around(p, 14)); fx.save(); fx.globalAlpha = a; pen(fx, p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, rng(41 + (beat % 3) * 17), 4.2, false, col); fx.restore(); };
   fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1);
   if (demo) { const k = reduce ? 1 : clamp(demo.t), g = ghost(k * k * (3 - 2 * k)), a = clamp((1.8 - demo.t) / .45); inkLine(g, a, '#b9bdc7'); if (!reduce && demo.t < 1.3) { const e = g[g.length - 1]; now.push([e[0] - 60, e[1] - 70, 120, 90]); fx.save(); fx.globalAlpha = .5 * clamp(demo.t * 8) * clamp((1.3 - demo.t) / .2); pencil(fx, e[0], e[1], t, 0, true); fx.restore(); } }
@@ -303,6 +321,7 @@ phone.addEventListener('click', openTour); phone.addEventListener('keydown', e =
 
 /* the film waits for the page, so the words and characters are never held up by it */
 const film = phone.querySelector('video'), roll = () => { if (reduce) return; film.preload = 'auto'; film.play().catch(() => {}); }; if (document.readyState === 'complete') roll(); else addEventListener('load', roll, { once: true });
-document.body.classList.add('ready'); addEventListener('resize', size); start(); phone.addEventListener('transitionend', e => { if (e.target === phone && !document.body.classList.contains('settled')) { document.body.classList.add('settled'); size(); } }); const first = cast.slice(); requestAnimationFrame(frame);
+addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
+phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; if (opening) first.splice(small ? 1 : 2, 0, opening.sun); requestAnimationFrame(frame);
 window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, demo: !!demo, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
 })();
