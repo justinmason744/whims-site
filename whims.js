@@ -119,7 +119,7 @@ function size() { W = innerWidth; H = innerHeight; small = W < 720; [stage, fron
 const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
 function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['ghost', 'mint', 'whistle', .27, .84], ['sun', 'sun', 'glad', .5, .8], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
-  (small ? [all[0], all[3], all[4]].map((a, i) => [a[0], a[1], a[2], [.13, .5, .87][i], a[4]]) : all).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? H - 60 : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
+  (small ? [all[0], all[3], all[4]].map((a, i) => [a[0], a[1], a[2], [.13, .5, .87][i], a[4]]) : all).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1 }); c.x = at * W; c.y = reduce ? (body === 'sun' ? box.t + 3 : H - 10) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.3, .1, .5, .9, .2, .6, .4][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
   if (!reduce) setTimeout(() => { if (!drawn && !ptr.down) demo = { t: 0, x: W * (small ? .5 : .16), y: H * (small ? .84 : .34), s: u * (small ? 1.3 : 1.25) }; }, 3000);
 }
 function say(c, index = whim++) { talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
