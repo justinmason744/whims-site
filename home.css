@@ -158,6 +158,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 .scene.on{opacity:1}
 .side{flex:1;display:flex;flex-direction:column;gap:clamp(24px,5vh,44px)}
 .steps{display:grid}
+.aside{color:var(--quiet)}
 .step{grid-area:1/1;align-self:end;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .3s,transform .4s,visibility 0s .3s}
 .step.on{opacity:1;visibility:visible;transform:none;transition-delay:.12s,.12s,0s}
 .step .big{font-size:clamp(28px,min(3.4vw,5.4vh),42px)}
