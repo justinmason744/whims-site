@@ -206,7 +206,8 @@ let saidSprite = null;
 function say(c, index = whim++) { saidSprite = null; talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
 /* everyone waits in one line: whoever has been here longest leaves when someone new arrives */
 function makeRoom() { const here = cast.filter(c => !c.leaving), most = small ? 4 : 5; let over = here.length - most; here.slice(0, -1).forEach(c => { if (over > 0 && !c.held) { c.leaving = true; over--; } }); }
-const hit = (x, y) => { for (let i = cast.length - 1; i >= 0; i--) { const c = cast[i]; if (!c.wait && Math.hypot(c.x - x, c.y - y) < c.r * 1.15) return c; } };
+/* close counts: the nearest character within reach of the hand, not only the one right under it */
+const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast) { if (c.wait || c.leaving) continue; const d = Math.hypot(c.x - x, c.y - y) - c.r * 1.15; if (d < near) { near = d; best = c; } } return best; };
 
 /* a drawn line becomes a body */
 function alive(raw, auto) {
@@ -227,9 +228,11 @@ function alive(raw, auto) {
 const onPage = e => !e.target.closest('a,button,input,form,dialog,#phone');
 addEventListener('pointermove', e => { ptr.vx = mix(ptr.vx, e.clientX - ptr.x, .3); ptr.x = e.clientX; ptr.y = e.pageY; ptr.seen = e.pointerType === 'mouse'; ptr.over = onPage(e); aim(e.target);
   if (held) { held.tx = ptr.x; held.ty = ptr.y; if (!held.told && Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) >= 8) { held.told = true; say(held); } } else if (stroke) { const l = stroke[stroke.length - 1]; if (Math.hypot(l[0] - ptr.x, l[1] - ptr.y) > 3) stroke.push([ptr.x, ptr.y]); } });
-addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (e.pointerType === 'touch') return; ptr.x = e.clientX; ptr.y = e.pageY; ptr.down = true; const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; c.told = false; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
-const up = () => { ptr.down = false; if (held) { held.held = false; held.joy = 1.6; if (Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) < 8) { held.onGround = true; held.hop(460); say(held); } held = null; } if (stroke) { const s = stroke; stroke = null; if (s.length > 2) alive(s); } };
-addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', () => { ptr.seen = false; aim(); });
+addEventListener('pointerdown', e => { if (!onPage(e) || e.button) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (e.pointerType === 'touch' && !hit(e.clientX, e.pageY)) return; ptr.x = e.clientX; ptr.y = e.pageY; ptr.down = true; const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; document.body.classList.add('holding'); c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; c.told = false; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
+const up = () => { ptr.down = false; if (held) { setTimeout(() => { if (!held) document.body.classList.remove('holding'); }, 500); held.held = false; held.joy = 1.6; if (Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) < 8) { held.onGround = true; held.hop(460); say(held); } held = null; } if (stroke) { const s = stroke; stroke = null; if (s.length > 2) alive(s); } };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+/* a finger on a character picks it up; anywhere else it scrolls the page */
+addEventListener('touchstart', e => { const t = e.touches[0]; if (e.cancelable && e.touches.length === 1 && onPage(e) && hit(t.clientX, t.pageY)) e.preventDefault(); }, { passive: false }); document.addEventListener('pointerleave', () => { ptr.seen = false; aim(); });
 
 /* ---------- motion ---------- */
 function step(d, t) {
