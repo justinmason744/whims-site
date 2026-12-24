@@ -446,6 +446,18 @@ const roll = () => { if (reduce) return; try { film.currentTime = 0; } catch { /
 const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
 swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => {}); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
+/* a finger has nothing to hover with, so a hand reaches in and taps the phone twice, now and then, until you do */
+const poke = document.getElementById('poke'), px = poke.getContext('2d'); let poked = false, poking = 0;
+function drawPoke(b, press) { const w = 132, k = Math.min(3, DPR); if (poke.width !== w * k) poke.width = poke.height = w * k; px.setTransform(k, 0, 0, k, 0, 0); px.clearRect(0, 0, w, w); px.translate(50, 42); px.scale(2.5, 2.5); inColor(chalk(), 0, () => hand(px, 0, 0, b, 'point', press)); }
+function reach() { if (poked || !small || paused || document.hidden || sheet.open || scrollY > V * .45 || document.activeElement === input) return;
+  if (reduce) { drawPoke(0, 1); poke.style.opacity = 1; return; }
+  const t0 = performance.now(), id = ++poking, taps = [.78, 1.14]; let was = '';
+  poke.animate([{ transform: 'translate(96px,120px) rotate(16deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1)' }, { opacity: 1, offset: .1 }, { transform: 'none', opacity: 1, offset: .27, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .66, easing: 'cubic-bezier(.5,0,.8,.5)' }, { opacity: 1, offset: .9 }, { transform: 'translate(96px,120px) rotate(16deg)', opacity: 0 }], 2500);
+  /* the phone gives under each tap, and springs back past where it was after the second */
+  taps.forEach((at, i) => phone.animate([{ scale: 1 }, { scale: .978, offset: .28 }, { scale: i ? 1.012 : 1, offset: .66 }, { scale: 1 }], { duration: i ? 520 : 300, delay: at * 1000, easing: 'ease-out' }));
+  const go = () => { const t = (performance.now() - t0) / 1000; if (id !== poking || t > 2.5) return; const near = taps.some(at => t > at - .05 && t < at + .2), down = taps.some(at => t > at && t < at + .15), b = Math.floor(t * 5) % 3, press = down ? 1 : near ? .5 : 0, key = b + ' ' + press + dark; if (key !== was) { was = key; drawPoke(b, press); } requestAnimationFrame(go); }; go(); }
+phone.addEventListener('click', () => { poked = true; poking++; poke.getAnimations().forEach(a => a.cancel()); poke.style.opacity = 0; });
+{ const first = opened; opened = () => { first(); setTimeout(reach, 2600); setInterval(reach, 9000); }; }
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
 phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); if (!opening) setTimeout(() => opened(), 1500); const first = [...cast]; requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
 })();
