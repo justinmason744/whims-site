@@ -116,10 +116,10 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 #phone,.mini{width:var(--w);aspect-ratio:434/906;border-radius:calc(var(--w)*.172);padding:calc(var(--w)*.031);background:#07080a}
 #phone{--w:min(32.5vh,26vw,520px);position:absolute;left:calc(var(--edge) + var(--in)*.79);top:calc(52vh - var(--w)*1.044);margin-left:calc(var(--w)/-2);box-shadow:inset 0 0 0 calc(var(--w)*.0045) #3b3d42,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f,0 14px 34px rgba(21,22,26,.08);z-index:2;transform:translateY(110vh);transition:transform .95s cubic-bezier(.16,1.06,.3,1);will-change:transform}
 .ready #phone{transform:none}
-.screen{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.142);overflow:hidden;background:#f4f5f7;transition:background-color .5s}
+.screen{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.142);overflow:hidden;background:#f8f9fa;transition:background-color .5s}
 #phone video{position:absolute;inset:0;opacity:0;transition:opacity .5s}
 #phone video.on{opacity:1}
-[data-theme=dark] .screen{background:#101115}
+[data-theme=dark] .screen{background:#101114}
 [data-theme=dark] :is(#phone,.mini){box-shadow:inset 0 0 0 calc(var(--w)*.0045) #4b4e55,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f}
 .b{position:absolute;width:calc(var(--w)*.0085);background:linear-gradient(90deg,#5d6067,#9a9da4);border-radius:2px 0 0 2px}
 .l1,.l2,.l3{left:calc(var(--w)*-.007)}
