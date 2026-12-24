@@ -19,7 +19,8 @@
 
 /* ---------- base ---------- */
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html:has(dialog[open]){background-color:var(--sheet);overflow:hidden}
+html:has(dialog[open]){background-color:var(--sheet);overflow:hidden;scrollbar-width:none}
+html:has(dialog[open])::-webkit-scrollbar{display:none}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{color:var(--ink);background:var(--ground);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;transition:background-color .5s,color .5s}
 button{border:0;padding:0;background:none;color:inherit;font:inherit}
@@ -280,9 +281,12 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   #land{position:absolute}
 
   /* Safari's bar floats over the page and cuts off anything fixed above it, so sheets sit in the page itself and carry on underneath */
-  #tour,#sheet{position:absolute;inset:var(--y,0px) 0 auto;height:100dvh;overflow:visible}
+  /* clipped, or the page would grow and shrink as the sheet slides and wake Safari's scroll bar */
+  #tour,#sheet{position:absolute;inset:var(--y,0px) 0 auto;height:calc(100dvh + 160px);overflow:clip}
+  #tour[open],#sheet[open]{grid-template-rows:100dvh}
   #tour::backdrop,#sheet::backdrop{position:absolute;inset:calc(var(--y,0px) - 120px) 0 auto;height:calc(100dvh + 280px)}
   .card,.paper{box-shadow:0 160px 0 var(--sheet)}
+  .bar{display:none}
   #tour[open]{place-items:end center}
   .card{flex-direction:column;justify-content:space-between;gap:14px;width:100%;height:96dvh;border-radius:26px 26px 0 0;padding:22px 24px calc(16px + env(safe-area-inset-bottom));animation:none}
   .mini{--w:min(66vw,calc((86dvh - 124px)*.475))}
