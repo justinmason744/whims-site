@@ -84,7 +84,7 @@ footer{right:14px;top:54px;font-size:16px}footer a{padding:12px 22px}
 /* the sun and moon box: its doors swing outside the button, so the drawing is larger than what you tap */
 #sky{position:fixed;right:calc(var(--edge) - 7px);top:11px;width:52px;height:44px;z-index:5;opacity:0;transition:opacity .7s .55s}.ready #sky{opacity:1}#sky canvas{position:absolute;left:50%;top:50%;width:104px;height:128px;margin:-58px 0 0 -52px;pointer-events:none}
 #land div{position:absolute;inset:0;opacity:0;transition:opacity .6s}[data-theme=light] #land .l,[data-theme=dark] #land .d{opacity:1}
-#phone .screen{position:relative}#phone video{position:absolute;inset:0;opacity:0;transition:opacity .4s}#phone video.on{opacity:1}[data-theme=dark] .screen{background:#101115}[data-theme=dark] #phone,[data-theme=dark] .mini{box-shadow:inset 0 0 0 calc(var(--w)*.0045) #4b4e55,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f}
+#phone .screen{position:relative}#phone video{position:absolute;inset:0;opacity:0;transition:opacity .5s}#phone video:not(.on){transition-delay:.01s}#phone .screen{transition:background-color .5s}#phone video.on{opacity:1}[data-theme=dark] .screen{background:#101115}[data-theme=dark] #phone,[data-theme=dark] .mini{box-shadow:inset 0 0 0 calc(var(--w)*.0045) #4b4e55,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f}
 @media(max-width:719px){#sky{right:58px;top:8px}footer{right:14px}}
 @media(min-width:2000px){form{zoom:1.25}}
 /* letters start on the margin itself, without the small gap type leaves before them */

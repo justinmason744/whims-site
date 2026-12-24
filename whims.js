@@ -329,7 +329,7 @@ setType();
 
 /* ---------- light and dark: a box with the sun or the moon in it ----------
    Tap it and the floor swings open, whoever is inside drops out and joins everyone else, then the roof opens for the other one. */
-let repaint = () => {}, swapFilm = () => {};
+let repaint = () => {}, swapFilm = () => {}, warmFilm = () => {};
 const sky = document.getElementById('sky'), box2 = sky && sky.querySelector('canvas'), BW = 38, BH = 32, CW = 104, CH = 128, CY = 58; let doors = null, boxBeat = -1;
 function setDark(on) { dark = on; root.dataset.theme = on ? 'dark' : 'light'; shown = -1; before = null; const el = document.getElementById('land'); if (el && !el.querySelector(on ? '.d' : '.l')) land(); repaint(); swapFilm(); if (sky) { sky.setAttribute('aria-pressed', on); boxBeat = -1; } }
 const MINI = { sun: 18, moon: 27 }, minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = MINI[kind], o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), rng(70 + b * 977), kind === 'sun' ? 1.8 : 2, true, INK);
@@ -347,7 +347,7 @@ function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!
   pen(c, [[-w, -h], [-w - .6, 0], [-w, h]], r, 2.3, false, ink); pen(c, [[w, -h], [w + .5, 0], [w, h]], r, 2.3, false, ink); flap(-w, h, 1, floor, 1); flap(w, h, -1, floor, 1); flap(-w, -h, 1, roof, -1); flap(w, -h, -1, roof, -1); }
 function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = MINI[kind] / s; c.x = b.left + b.width / 2; c.y = b.top + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
   const guests = cast.filter(q => q.free && !q.leaving); if (guests.length > (small ? 0 : 1)) guests[0].leaving = true; cast.push(c); }
-if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } doors = { t: performance.now() / 1000, from, to }; });
+if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } warmFilm(); doors = { t: performance.now() / 1000, from, to }; });
   const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); drawMark(ms / 1000); }; requestAnimationFrame(tick); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try { if (localStorage.theme) return; } catch { /* private window */ } setDark(e.matches); });
 
@@ -429,9 +429,10 @@ phone.addEventListener('click', openTour); phone.addEventListener('keydown', e =
 /* the film waits for the page, so the words and characters are never held up by it */
 const films = [...phone.querySelectorAll('video')], load = v => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return v; }; let film = load(films[+dark]); film.classList.add('on');
 const roll = () => { if (!reduce) film.play().catch(() => {}); }; if (!opening) roll();
-/* the other film picks up at the same moment, and only shows once it's there */
-swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; const show = () => { if (film !== v) return; if (!reduce && !paused) v.play().catch(() => {}); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 500); };
-  const seek = () => { v.addEventListener('seeked', show, { once: true }); v.currentTime = old.currentTime + .02; }; if (v.readyState) seek(); else v.addEventListener('loadedmetadata', seek, { once: true }); };
+/* both films run in step, so light and dark can cross over in the same half second as the page */
+const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
+warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
+swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => {}); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
 phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
 window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
