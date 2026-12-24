@@ -220,7 +220,7 @@ const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast
 /* a faint pencil sketches a shape in the empty middle to show the page can be drawn on, until you draw one yourself: once the film has been playing a while, then only twice more */
 const mouse = matchMedia('(hover: hover)').matches, SKETCH = ['heart', 'flower', 'star', 'cloud']; let sketches = 0;
 function sketch() { if (!mouse || small || reduce || sketches > 2 || document.body.classList.contains('drawn')) return; if (paused || ptr.down || held || stroke || flood || floodTo) { setTimeout(sketch, 1500); return; }
-  const l = form.getBoundingClientRect().right, m = phone.getBoundingClientRect().left, s = Math.min(unit() * 1.15, (m - l) * .4); if (s < 40) return; const n = sketches++, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, p, s, x: mix(l, m, n % 2 ? .62 : .46), y: H * (n % 2 ? .5 : .36) }; }
+  const l = form.getBoundingClientRect().right, m = phone.getBoundingClientRect().left, s = clamp((m - l) * .4, 44, unit() * 1.15); const n = sketches++, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, p, s, x: mix(l, m, n % 2 ? .62 : .46), y: H * (n % 2 ? .5 : .36) }; }
 const ghost = k => demo.p.slice(0, Math.max(3, Math.ceil(demo.p.length * k))).map(q => [demo.x + q[0] * demo.s, demo.y + q[1] * demo.s]);
 function alive(raw, auto) {
   let len = 0; for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
@@ -438,9 +438,9 @@ form.addEventListener('submit', e => { e.preventDefault(); join(form, tell, hoor
 sheet.addEventListener('submit', e => { e.preventDefault(); const f = e.target; join(f, m => { f.nextElementSibling.textContent = m; }, () => { closeSheet(); setTimeout(hooray, reduce ? 0 : 420); }); });
 
 /* the word in the middle of the sentence, and whoever it belongs to */
-const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; let at = 0;
+const slots = [...document.querySelectorAll('.word')]; let at = 0;
 /* the first word holds until the page has faded in, so everyone starts on the same one */
-let seen1st = 0; if (!reduce) setInterval(() => { if (document.hidden || floodTo || !document.body.classList.contains('ready') || !seen1st++) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const here = cast.filter(q => !q.leaving), c = here[WHO[at] % here.length]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
+let seen1st = 0; if (!reduce) setInterval(() => { if (document.hidden || floodTo || !document.body.classList.contains('ready') || !seen1st++) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const here = cast.filter(q => !q.leaving), c = here[at % here.length]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 1450);
 
 /* ---------- the walkthrough ---------- */
 const tour = document.getElementById('tour'), CAST = [['sun', 'sun', 'glad'], ['heart', 'heart', 'shy'], ['bubble', 'bubble', 'eager'], ['flower', 'pink', 'calm']]; let page = 0, pages = null, boil = 0;
@@ -468,14 +468,18 @@ phone.addEventListener('click', openTour); phone.addEventListener('keydown', e =
 const films = [...phone.querySelectorAll('video')], load = v => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return v; }; let film = load(films[+dark]); film.classList.add('on');
 /* it starts from its first screen, once the phone has landed and the words are in */
 const still = () => { const v = film, go = () => { v.currentTime = .8; }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
-/* the film opens on an empty screen and fades in by itself; if it isn't allowed to play, it holds its first picture */
-const roll = () => { if (reduce) return; if (!paused) film.play().catch(e => { if (e.name === 'NotAllowedError') still(); }); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); setTimeout(build, 900); setTimeout(sketch, 9000); } };
+/* a phone saving its battery won't start a film by itself, so a moving picture of it plays until the first touch, which may start the real one */
+let stand = null; const standIn = () => { if (!stand) { stand = new Image(); stand.alt = ''; stand.className = 'stand'; phone.querySelector('.screen').append(stand); } stand.src = film.dataset.src.replace('.mp4', '.webp'); };
+films.forEach(v => v.addEventListener('playing', () => { if (stand && v === film) { stand.remove(); stand = null; } }));
+for (const k of ['touchend', 'click']) addEventListener(k, () => { if (stand && !paused && begun) film.play().catch(() => {}); }, { passive: true });
+/* the film opens on an empty screen and fades in by itself */
+const roll = () => { if (reduce) return; if (!paused) film.play().catch(e => { if (e.name === 'NotAllowedError') standIn(); }); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); setTimeout(build, 900); setTimeout(sketch, 9000); } };
 /* both films run in step, so light and dark can cross over in the same half second as the page */
 const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
-swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => {}); if (reduce) still(); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
+swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => { if (stand) standIn(); }); if (reduce) still(); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
 /* a hand reaches in and taps the phone twice, now and then, until you do; never while you're already on it, or drawing */
-const poke = document.getElementById('poke'), px = poke.getContext('2d'); let poked = false, poking = 0; try { poked = !!localStorage.toured; } catch { /* private window */ }
+const poke = document.getElementById('poke'), px = poke.getContext('2d'); let poked = false, poking = 0;
 function drawPoke(b, press) { const w = 132, k = Math.min(3, DPR); if (poke.width !== w * k) poke.width = poke.height = w * k; px.setTransform(k, 0, 0, k, 0, 0); px.clearRect(0, 0, w, w); px.translate(50, 42); px.scale(2.5, 2.5); inColor(chalk(), 0, () => hand(px, 0, 0, b, 'point', press)); }
 function reach() { if (poked || paused || ptr.down || phone.matches(':hover') || document.hidden || sheet.open || scrollY > V * .45 || document.activeElement === input) return;
   poke.style.scale = clamp(phone.offsetWidth / 300, .6, 1.2);
@@ -486,7 +490,7 @@ function reach() { if (poked || paused || ptr.down || phone.matches(':hover') ||
   taps.forEach((at, i) => phone.animate([{ scale: 1 }, { scale: .978, offset: .28 }, { scale: i ? 1.012 : 1, offset: .66 }, { scale: 1 }], { duration: i ? 520 : 300, delay: at * 1000, easing: 'ease-out' }));
   const go = () => { const t = (performance.now() - t0) / 1000; if (id !== poking || t > 2.5) return; const near = taps.some(at => t > at - .05 && t < at + .2), down = taps.some(at => t > at && t < at + .15), b = Math.floor(t * 5) % 3, press = down ? 1 : near ? .5 : 0, key = b + ' ' + press + dark; if (key !== was) { was = key; drawPoke(b, press); } requestAnimationFrame(go); }; go(); }
 const withdraw = () => { poking++; poke.getAnimations().forEach(a => a.effect.getComputedTiming().progress < .7 && poke.animate([{ opacity: getComputedStyle(poke).opacity }, { opacity: 0 }], 160).finished.then(() => a.cancel())); poke.style.opacity = 0; };
-toured = () => { poked = true; withdraw(); try { localStorage.toured = 1; } catch { /* private window */ } }; phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
+toured = () => { poked = true; withdraw(); }; phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
 /* it keeps time with the film: right after the film has played through once, then every other time around */
 const CUE = 12.3; let seen = 0, turns = 0, idle = 0;
 function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .2) > (seen ? 45 : CUE)) { idle = 0; seen = 1; reach(); } return; } const now = film.currentTime, before = seen; seen = now || .01; if (before - now > 5 && turns++ % 2 === 0) setTimeout(reach, small ? 0 : 1100); }
