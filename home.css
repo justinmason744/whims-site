@@ -40,8 +40,7 @@ video{display:block;width:100%;height:100%;object-fit:cover}
 #cursor{display:none;position:fixed;left:0;top:0;width:110px;height:110px;pointer-events:none;z-index:9;will-change:transform}
 [data-theme=dark] #cursor{filter:drop-shadow(0 0 1px rgba(255,255,255,.75))}
 @media(max-width:719px),(hover:none){#cursor{display:none!important}}
-#poke{display:none;position:absolute;left:calc(57% - 50px);top:calc(16% - 42px);width:132px;height:132px;opacity:0;pointer-events:none;z-index:3}
-@media(max-width:719px){#poke{display:block}}
+#poke{position:absolute;transform-origin:50px 42px;left:calc(57% - 50px);top:calc(16% - 42px);width:132px;height:132px;opacity:0;pointer-events:none;z-index:3}
 @media(pointer:fine) and (min-width:720px){body,a,button,dialog,#phone,#sheet,#sheet :not(input){cursor:none}input{cursor:text}}
 
 /* ---------- top row: name, coming soon, about, sun and moon ---------- */
