@@ -187,19 +187,26 @@ function land() { const el = document.getElementById('land'); if (!el) return; c
 function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
   const spots = reduce ? [.07, .165, .3, .76, .655, .885] : [.07, .17, .31, .4, .655, .885];
-  (small ? [all[0], all[3], all[2]].map((a, i) => [a[0], a[1], a[2], [.1, .5, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]])).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = reduce ? (body === 'star' ? box.t + 3 : ground()) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.35, 0, .75, .9, 1.1, .55][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
-  if (reduce) { document.body.classList.add('ready'); return; }
-  cast.filter(c => c.body === 'star').forEach(c => cast.splice(cast.indexOf(c), 1)); cast.forEach(c => { c.wait += 2.6; });
+  (small ? [all[0], all[2]].map((a, i) => [a[0], a[1], a[2], [.1, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]]).filter(a => a[0] !== 'star')).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = reduce ? (body === 'star' ? box.t + 3 : ground()) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.35, 0, .75, .9, 1.1, .55][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
+  if (reduce) { document.body.classList.add('named', 'landed', 'ready'); return; }
+  cast.forEach(c => { c.wait += 3.8; });
   const star = new Character({ body: 'star', pal: 'star', look: 'joy', s: u * (small ? .92 : .9), born: 0, perch: true }); star.pose = { ...star.pose, rest: STAR, joy: STAR, face: 'joy' }; star.zoom = small ? 2.3 : 2.1; star.x = W / 2; star.y = H / 2 + star.foot * star.s * (star.zoom - 1);
   const z = star.s * star.zoom, p = BODY.star(); opening = { t: -.25, star, line: [...p, p[0], p[1]].map(q => [W / 2 + q[0] * z, H / 2 + q[1] * z]) };
 }
 /* the page opens with a pencil drawing a star, which comes to life, jumps and lands on the phone as everything else arrives */
-const STAR = [[1, -1.05, .26, .05], [-1, -2.1, .26, -.05]], DRAW = 1.25, LIFE = 1.05, LOOK = .45; let opening = null;
+const STAR = [[1, -1.05, .26, .05], [-1, -2.1, .26, -.05]], DRAW = 1.25, LIFE = 1.05, LOOK = .3, GLIDE = 1.15, MARK = 27; let opening = null;
 function open_(d) { const o = opening, c = o.star; o.t += d;
   if (o.t > DRAW && !o.in) { o.in = true; c.still = true; cast.push(c); }
   if (o.in) c.born = clamp((o.t - DRAW) / LIFE);
-  if (o.t > DRAW + LIFE + LOOK) { const g = 2600, land = phone.offsetTop - c.foot * c.s, rise = Math.max(0, c.y - land), v = Math.sqrt(2 * g * (rise + H * .1)), T = v / g + Math.sqrt(2 * H * .1 / g);
-    c.still = false; c.rides = true; c.onGround = false; c.vy = -v; c.vx = (phone.offsetLeft + phone.offsetWidth / 2 - c.x) / T; c.fly = [c.zoom, 0, T]; c.vsq = -3; opening = null; document.body.classList.add('ready'); roll(); } }
+  /* then it floats up to the corner and turns into the logo; the name comes in, then the page */
+  const u = (o.t - DRAW - LIFE - LOOK) / GLIDE; if (u <= 0) return; if (!o.from) o.from = [c.x, c.y - c.foot * c.s * (c.zoom - 1), c.zoom];
+  const e = u >= 1 ? 1 : u < .5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3, m = mark.getBoundingClientRect(), z = Math.exp(mix(Math.log(o.from[2]), Math.log(MARK / c.s), e)); c.zoom = z; c.x = mix(o.from[0], m.left + m.width / 2, e); c.y = mix(o.from[1], m.top + m.height / 2, e) - Math.sin(Math.PI * e) * H * .03 + c.foot * c.s * (z - 1); c.joy = 1;
+  const b = document.body.classList; if (u >= .86) b.add('named'); if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; } if (u >= 1.25) { opening = null; b.add('ready'); roll(); } }
+/* the star beside the name, drawn like everyone else */
+const mark = document.getElementById('mark'); let markBeat = '';
+function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
+  drawMark.q = drawMark.q || (() => { const q = new Character({ body: 'star', pal: 'star', look: 'joy', s: MARK * 3 }); q.pose = { ...q.pose, rest: STAR, joy: STAR, face: 'joy' }; q.joy = 1; return q; })();
+  c.setTransform(1, 0, 0, 1, 96, 96); c.clearRect(-96, -96, 192, 192); drawMark.q.x = drawMark.q.y = 0; drawMark.q.draw(c, now); }
 function openingInk(now) { const o = opening, k = clamp(o.t / DRAW), a = 1 - clamp((o.t - DRAW) / .3); if (o.t < 0 || !a) return; const l = o.line, n = k * k * (3 - 2 * k) * (l.length - 1), p = l.slice(0, Math.floor(n) + 1), f = n % 1; if (f) { const q = l[Math.floor(n)], w = l[Math.floor(n) + 1]; p.push([mix(q[0], w[0], f), mix(q[1], w[1], f)]); }
   if (p.length < 2) return; const tip = p[p.length - 1]; now.push(around(p, 18)); fx.save(); fx.globalAlpha = a; pen(fx, p.filter((_, j) => j % 2 === 0 || j === p.length - 1), rng(31 + (Math.floor(o.t * 5) % 3) * 17), o.star.w * o.star.zoom * .8, false, chalk()); fx.restore();
   if (o.t < DRAW) { now.push([tip[0] - 60, tip[1] - 70, 120, 90]); pencil(fx, tip[0], tip[1], o.t, 0, true); } }
@@ -334,7 +341,7 @@ function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!
 function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = MINI[kind] / s; c.x = b.left + b.width / 2; c.y = b.top + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
   const guests = cast.filter(q => q.free && !q.leaving); if (guests.length > (small ? 0 : 1)) guests[0].leaving = true; cast.push(c); }
 if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } doors = { t: performance.now() / 1000, from, to }; });
-  const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); }; requestAnimationFrame(tick); }
+  const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); drawMark(ms / 1000); }; requestAnimationFrame(tick); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try { if (localStorage.theme) return; } catch { /* private window */ } setDark(e.matches); });
 
 /* ---------- the menu, on a phone ---------- */
@@ -390,7 +397,7 @@ const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; le
 if (!reduce) setInterval(() => { if (document.hidden || floodTo) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const c = first[small ? [0, 2, 2, 1, 0][at] : WHO[at]]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
 
 /* ---------- the walkthrough ---------- */
-const tour = document.getElementById('tour'), CAST = [['sun', 'sun', 'glad'], ['star', 'star', 'wink'], ['heart', 'heart', 'shy'], ['bubble', 'bubble', 'eager'], ['flower', 'pink', 'calm']]; let page = 0, pages = null, boil = 0;
+const tour = document.getElementById('tour'), CAST = [['sun', 'sun', 'glad'], ['heart', 'heart', 'shy'], ['bubble', 'bubble', 'eager'], ['flower', 'pink', 'calm']]; let page = 0, pages = null, boil = 0;
 function build() { if (pages) return; const steps = tour.querySelector('.steps'), dots = tour.querySelector('.dots'), screen = tour.querySelector('.screen');
   const scenes = [...screen.querySelectorAll('.scene')];
   pages = CAST.map(([body, pal, look], i) => { const el = document.createElement('section'); el.className = 'step'; el.innerHTML = `<canvas aria-hidden="true"></canvas><h2 class="big" aria-label="${TYPE.tour[i]}"><span data-type="t${i}" data-align="left"></span></h2>`; steps.append(el); dots.append(document.createElement('i')); const all = [portrait(el.querySelector('canvas'), { body, pal, look, s: 62 }, 104, 104)]; return { el, scene: scenes[i], dot: dots.lastChild, draw: () => all.forEach(f => f()) }; }); setType(steps); }
@@ -410,6 +417,6 @@ const roll = () => { if (!reduce) film.play().catch(() => {}); }; if (!opening) 
 swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; const show = () => { if (film !== v) return; if (!reduce && !paused) v.play().catch(() => {}); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 500); };
   const seek = () => { v.addEventListener('seeked', show, { once: true }); v.currentTime = old.currentTime + .02; }; if (v.readyState) seek(); else v.addEventListener('loadedmetadata', seek, { once: true }); };
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
-phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; if (opening) first.splice(small ? 1 : 3, 0, opening.star); requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
+phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
 window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
 })();

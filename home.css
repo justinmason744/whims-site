@@ -1,6 +1,6 @@
 :root{color-scheme:light;--ink:#15161a;--quiet:#6a6d76;--ground:#f8f9fa;--on:#fff;--field:#fff;--sheet:#fbfbfc;--soft:#eff0f3;--softer:#e6e8ec;--rule:#c3c6cd;--dot:#d3d6dc;--body:#55585f;--veil:rgba(226,229,235,.82)}
 :root[data-theme=dark]{color-scheme:dark;--ink:#f3f4f7;--quiet:#9da1ab;--ground:#101115;--on:#15161a;--field:#212329;--sheet:#1a1c21;--soft:#2a2d33;--softer:#343740;--rule:#4a4e58;--dot:#40444d;--body:#b4b8c1;--veil:rgba(8,9,11,.8)}
-[data-theme=dark] #brand img{content:url(/img/icon-dark.png)}[data-theme=dark] .joined{--ink:#15161a;--quiet:#3c3f47}[data-theme=dark] #cursor{filter:drop-shadow(0 0 1px rgba(255,255,255,.75))}
+[data-theme=dark] .joined{--ink:#15161a;--quiet:#3c3f47}[data-theme=dark] #cursor{filter:drop-shadow(0 0 1px rgba(255,255,255,.75))}
 /* one margin for everything: the app icon, headline and email box start on it, the box ends on it. Wide screens keep the page together in the middle. */
 :root{--edge:max(40px,calc((100vw - max(1360px,133vh))/2));--in:calc(100vw - 2*var(--edge))}
 body,.card{transition:background-color .5s,color .5s}
@@ -9,7 +9,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{color:var(--ink);background:var(--ground);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 @media(pointer:fine){body,a,button,dialog,#phone{cursor:none}input{cursor:text}}
 #cursor{display:none;position:fixed;left:0;top:0;width:110px;height:110px;pointer-events:none;z-index:9;will-change:transform}
-#stage,#front{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}#brand{position:fixed;left:var(--edge);top:16px;display:flex;align-items:center;gap:9px;color:inherit;font-size:21px;z-index:4}#brand img{width:34px;height:34px;border-radius:8px;box-shadow:0 3px 10px rgba(21,22,26,.1)}
+#stage,#front{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}#brand{position:fixed;left:var(--edge);top:16px;display:flex;align-items:center;gap:0;color:inherit;font-size:21px;z-index:4}#mark{display:block;width:64px;height:64px;margin:-15px -10px -15px -13px;opacity:0}.landed #mark{opacity:1}#brand span{opacity:0;transition:opacity .5s}.named #brand span{opacity:1}
 #stage{z-index:0}#front{z-index:3}
 [data-type] svg{display:block;height:auto;max-width:100%;overflow:visible;fill:currentColor}
 main{position:fixed;inset:0;height:100dvh}
@@ -34,7 +34,7 @@ form button:hover,.next:hover{transform:scale(1.03) rotate(-.6deg)}form button:a
 .b{position:absolute;width:calc(var(--w)*.0085);background:linear-gradient(90deg,#5d6067,#9a9da4);border-radius:2px 0 0 2px}.l1,.l2,.l3{left:calc(var(--w)*-.007)}.l1{top:17%;height:3.6%}.l2{top:23.4%;height:6.8%}.l3{top:31.8%;height:6.8%}.r1{right:calc(var(--w)*-.007);top:26%;height:11%;transform:scaleX(-1)}
 footer{position:fixed;right:calc(var(--edge) + 62px);top:11px;height:44px;align-items:center;display:flex;gap:22px;font-size:14.5px;color:var(--quiet);z-index:4}footer a{color:inherit}footer a:hover{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-h1,form,footer{opacity:0;transition:opacity .7s,background-color .5s}.ready h1{opacity:1;transition-delay:.3s}.ready form{opacity:1;transition-delay:.55s}.ready footer{opacity:1;transition-delay:.55s}#brand,#more{opacity:0;transition:opacity .7s .3s}.ready #brand,.ready #more{opacity:1}
+h1,form,footer{opacity:0;transition:opacity .7s,background-color .5s}.ready h1{opacity:1;transition-delay:.3s}.ready form{opacity:1;transition-delay:.55s}.ready footer{opacity:1;transition-delay:.55s}#more{opacity:0;transition:opacity .7s .3s}.ready #more{opacity:1}
 #phone{transform:translateY(110vh);transition:transform .95s cubic-bezier(.16,1.06,.3,1)}.ready #phone{transform:none}#phone{will-change:transform}#more{display:none}
 @media(hover:hover){.settled #phone:hover{transform:translateY(-16px);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.settled #phone{transition:transform .5s cubic-bezier(.3,1,.4,1)}}
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:none;color:var(--ink);overflow:hidden}#tour::backdrop{background:var(--veil)}
@@ -49,7 +49,7 @@ h1,form,footer{opacity:0;transition:opacity .7s,background-color .5s}.ready h1{o
 form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}@keyframes here{35%{transform:scale(1.045);box-shadow:0 18px 50px rgba(21,22,26,.2)}}
 .row{display:flex;align-items:center;justify-content:space-between}.dots{display:flex;gap:8px}.dots i{width:7px;height:7px;border-radius:9px;background:var(--dot);transition:width .35s cubic-bezier(.3,1,.4,1),background .3s}.dots i.on{width:22px;background:var(--ink)}
 .next{display:grid;place-items:center;background:var(--ink);color:var(--on);border-radius:13px;font-size:16px;min-width:96px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.next [data-type=cta]{display:none}.last .next [data-type=cta]{display:block}.last .next [data-type=next]{display:none}
-@media(max-width:719px){#brand{left:20px;top:16px;gap:7px;font-size:18px}#brand img{width:28px;height:28px;border-radius:7px}
+@media(max-width:719px){#brand{left:20px;top:16px;gap:7px;font-size:18px}
 #more{position:fixed;right:10px;top:8px;width:44px;height:44px;display:grid;place-items:center;z-index:5}
 footer{right:14px;top:54px;height:auto;align-items:stretch;flex-direction:column;gap:0;padding:6px 0;background:var(--field);border-radius:16px;box-shadow:0 14px 44px rgba(21,22,26,.14);font-size:16px;color:var(--ink);visibility:hidden;opacity:0!important;transform:translateY(-6px) scale(.97);transform-origin:100% 0;transition:opacity .2s,transform .25s,visibility 0s .2s;z-index:6}footer.open{visibility:visible;opacity:1!important;transform:none;transition-delay:0s}footer a{padding:12px 22px}
 #copy,#thanks{left:20px;right:20px;top:11.5vh;transform:none;align-items:center;text-align:center}h1{font-size:min(4.2vw,2.3vh);justify-items:center}.slot{font-size:min(8.6vw,4.9vh);justify-items:center;margin:.02em 0 -.1em}form{width:calc(100vw - 40px);max-width:400px;padding:5px;margin-top:22px}input[type=email]{flex:1;width:0;height:44px}form button{height:44px;padding:0 18px;font-size:15px}.under{margin-top:12px;font-size:14px;justify-items:center}#thanks .big{font-size:7.4vw}#thanks .small{font-size:3.8vw}#note{bottom:64px}
