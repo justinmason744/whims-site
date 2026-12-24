@@ -159,7 +159,7 @@ if (invite || document.getElementById('gone')) { setType(); const pair = documen
 
 /* ---------- the page ---------- */
 const stage = document.getElementById('stage'), ctx = stage.getContext('2d'), front = document.getElementById('front'), fx = front.getContext('2d'), phone = document.getElementById('phone'), form = document.getElementById('join'), copy = document.getElementById('copy');
-let landFor = ''; let settled = false; let W = 0, H = 0, V = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
+let landFor = ''; let settled = false; let W = 0, H = 0, V = 0, cast = [], stroke = null, ptr = { x: -99, y: -99, vx: 0, down: false, seen: false, over: true }, held = null, talk = null, box = null, flood = 0, floodTo = 0, demo = null, fade = [], drawn = 0, whim = Math.floor(Math.random() * TYPE.whims.length), small = false, before = null, shown = -1, paused = false;
 /* a phone's page scrolls, so there the drawing covers the whole page and moves with it; V is the part on screen */
 function size() { const w = innerWidth, sm = w < 720, h = sm ? Math.round(links.getBoundingClientRect().bottom + scrollY) : innerHeight; if (V !== innerHeight || w !== W) { V = innerHeight; stage.width = w / 2; stage.height = V / 2; } where(); if (w === W && h === H) return;
   const drop = h - H; if (H && sm && small) cast.forEach(c => { if (c.onGround) c.y += drop; }); W = w; H = h; small = sm; front.width = W * DPR; front.height = H * DPR; front.style.height = small ? H + 'px' : ''; before = null; shown = -1; if (landFor !== W + 'x' + H) { landFor = W + 'x' + H; const el = document.getElementById('land'); if (el) el.replaceChildren(); land(); } }
@@ -217,6 +217,11 @@ function makeRoom() { const here = cast.filter(c => !c.leaving), most = small ? 
 const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast) { if (c.wait || c.leaving) continue; const d = Math.hypot(c.x - x, c.y - y) - c.r * 1.15; if (d < near) { near = d; best = c; } } return best; };
 
 /* a drawn line becomes a body */
+/* a faint pencil sketches a shape in the empty middle to show the page can be drawn on, until you draw one yourself: once the film has been playing a while, then only twice more */
+const mouse = matchMedia('(hover: hover)').matches, SKETCH = ['heart', 'flower', 'star', 'cloud']; let sketches = 0;
+function sketch() { if (!mouse || small || reduce || sketches > 2 || document.body.classList.contains('drawn')) return; if (paused || ptr.down || held || stroke || flood || floodTo) { setTimeout(sketch, 1500); return; }
+  const l = form.getBoundingClientRect().right, m = phone.getBoundingClientRect().left, s = Math.min(unit() * 1.15, (m - l) * .4); if (s < 40) return; const n = sketches++, p = BODY[SKETCH[n % SKETCH.length]](); p.push(p[0], p[1]); demo = { t: 0, p, s, x: mix(l, m, n % 2 ? .62 : .46), y: H * (n % 2 ? .5 : .36) }; }
+const ghost = k => demo.p.slice(0, Math.max(3, Math.ceil(demo.p.length * k))).map(q => [demo.x + q[0] * demo.s, demo.y + q[1] * demo.s]);
 function alive(raw, auto) {
   let len = 0; for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
   const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys), big = Math.max(r - l, b - t);
@@ -235,7 +240,7 @@ function alive(raw, auto) {
 const onPage = e => !e.target.closest('a,button,input,form,dialog,#phone');
 addEventListener('pointermove', e => { ptr.vx = mix(ptr.vx, e.clientX - ptr.x, .3); ptr.x = e.clientX; ptr.y = e.pageY; ptr.seen = e.pointerType === 'mouse'; ptr.over = onPage(e); aim(e.target);
   if (held) { path.push([performance.now(), ptr.x, ptr.y]); if (path.length > 12) path.shift(); held.tx = ptr.x; held.ty = ptr.y; if (!held.told && Math.hypot(held.from[0] - ptr.x, held.from[1] - ptr.y) >= 8) { held.told = true; say(held); } } else if (stroke) { const l = stroke[stroke.length - 1]; if (Math.hypot(l[0] - ptr.x, l[1] - ptr.y) > 3) stroke.push([ptr.x, ptr.y]); } });
-addEventListener('pointerdown', e => { if (!onPage(e) || e.button || !loaded) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (e.pointerType === 'touch' && !hit(e.clientX, e.pageY)) return; ptr.x = e.clientX; ptr.y = e.pageY; ptr.down = true; const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; path = [[performance.now(), ptr.x, ptr.y]]; document.body.classList.add('holding'); c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; c.told = false; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
+addEventListener('pointerdown', e => { if (!onPage(e) || e.button || !loaded) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (e.pointerType === 'touch' && !hit(e.clientX, e.pageY)) return; ptr.x = e.clientX; ptr.y = e.pageY; ptr.down = true; if (demo) { demo = null; setTimeout(sketch, 26000); } const c = hit(ptr.x, ptr.y); if (c) { held = c; c.held = true; path = [[performance.now(), ptr.x, ptr.y]]; document.body.classList.add('holding'); c.tx = ptr.x; c.ty = ptr.y; c.from = [ptr.x, ptr.y]; c.told = false; } else stroke = [[ptr.x, ptr.y]]; e.preventDefault(); });
 /* it leaves at the quickest your hand went just before letting go, even if the cursor then hit the top of the screen */
 let path = [], loaded = false;
 function fling(c) { const now = performance.now(), q = path.filter(p => now - p[0] < 170); let top = 0; for (let i = 0; i < q.length; i++) for (let k = i + 1; k < q.length; k++) { const d = (q[k][0] - q[i][0]) / 1000; if (d < .024) continue; const vx = (q[k][1] - q[i][1]) / d, vy = (q[k][2] - q[i][2]) / d, v = Math.hypot(vx, vy); if (v > top) { top = v; c.vx = vx; c.vy = vy; } } }
@@ -326,8 +331,9 @@ const around = (p, m) => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const 
 function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
   const t = ms / 1000, d = Math.min(.033, t - last || .016), beat = reduce ? 0 : Math.floor(t * 5); last = t; step(d, t); pose(t);
+  if (demo) { demo.t += d / 2.1; if (demo.t >= 1.9) { demo = null; setTimeout(sketch, 26000); } }
   const wet = flood > 0; if (wet || stage.dataset.wet) { ctx.setTransform(.5, 0, 0, .5, 0, 0); ctx.clearRect(0, 0, W, H); if (wet) wash(ctx, flood, t); stage.dataset.wet = wet ? '1' : ''; stage.style.display = wet ? 'block' : 'none'; }
-  const busy = opening || !settled || stroke || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
+  const busy = opening || !settled || stroke || demo || fade.length || held || (talk && (talk.t < .3 || talk.t > 3.9)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
   fx.setTransform(DPR, 0, 0, DPR, 0, 0); if (before) before.forEach(q => fx.clearRect(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4)); else fx.clearRect(0, 0, W, H); const now = [];
   for (const c of cast) if (!c.wait) { const q = c.s * (c.onGround && !c.held && Math.abs(c.rot) < .1 ? 1.16 : 1.75) * Math.max(1, c.zoom || 1), up = c.s * (Math.max(1, c.zoom || 1) - 1); now.push([c.x - q, c.y - q - up, q * 2, q * 2 + up]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
   for (const c of cast) if (!c.wait) c.draw(fx, t);
@@ -335,6 +341,8 @@ function frame(ms) {
   const inkLine = (p, a, col = chalk()) => { if (p.length < 2) return; now.push(around(p, 14)); const q = p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, draw = c => pen(c, q, rng(41 + (beat % 3) * 17), 4.2, false, col); if (a >= 1) return draw(fx);
     /* a line is many short pieces, so it's drawn whole and then faded, or every overlap would show as a dot */
     const xs = p.map(v => v[0]), ys = p.map(v => v[1]), l = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14, w = Math.max(...xs) - l + 14, h = Math.max(...ys) - y0 + 14, o = can(Math.ceil(w * DPR), Math.ceil(h * DPR)), c = o.getContext('2d'); c.scale(DPR, DPR); c.translate(-l, -y0); draw(c); fx.save(); fx.globalAlpha = Math.max(0, a); fx.drawImage(o, l, y0, o.width / DPR, o.height / DPR); fx.restore(); };
+  if (demo) { const k = clamp(demo.t), g = ghost(k * k * (3 - 2 * k)), e = g[g.length - 1]; inkLine(g, clamp((1.9 - demo.t) / .5), dark ? '#5d626e' : '#b4b8c2');
+    if (demo.t < 1.3) { now.push([e[0] - 60, e[1] - 70, 120, 90]); fx.save(); fx.globalAlpha = .55 * clamp(demo.t * 8) * clamp((1.3 - demo.t) / .2); pencil(fx, e[0], e[1], t, 0, true); fx.restore(); } }
   fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1);
   if (talk) now.push(bubble(fx, t));
   before = now; }
@@ -459,7 +467,7 @@ const films = [...phone.querySelectorAll('video')], load = v => { if (!v.src) { 
 /* it starts from its first screen, once the phone has landed and the words are in */
 const still = () => { const v = film, go = () => { v.currentTime = .8; }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 /* the film opens on an empty screen and fades in by itself; if it isn't allowed to play, it holds its first picture */
-const roll = () => { if (reduce) return; if (!paused) film.play().catch(e => { if (e.name === 'NotAllowedError') still(); }); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); setTimeout(build, 900); } };
+const roll = () => { if (reduce) return; if (!paused) film.play().catch(e => { if (e.name === 'NotAllowedError') still(); }); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); setTimeout(build, 900); setTimeout(sketch, 9000); } };
 /* both films run in step, so light and dark can cross over in the same half second as the page */
 const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
