@@ -163,35 +163,21 @@ let landFor = ''; let settled = false; let W = 0, H = 0, cast = [], stroke = nul
 function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width = W * DPR; front.height = H * DPR; stage.width = W / 2; stage.height = H / 2; before = null; shown = -1; where(); if (landFor !== W + 'x' + H) { landFor = W + 'x' + H; const el = document.getElementById('land'); if (el) el.replaceChildren(); land(); } }
 /* where the phone is right now, so the sun can land on it while it's still arriving */
 function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
-const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
-const ground = () => H - (small ? 20 : 30);
-/* hills in the same loose line and off-register paint, with a big old tree on the far one */
-function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? H * .17 : clamp(H * .21, 120, 260)), R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; el.style.height = h + 'px';
-  const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * (.62 + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
+const unit = () => small ? clamp(W * .125, 42, 56) : clamp(Math.min(W * .082, H * .135), 72, 128);
+const ground = () => H - (small ? 14 : 30);
+/* hills in the same loose line and off-register paint */
+function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? clamp(H * .095, 58, 84) : clamp(H * .21, 120, 260)), R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; el.style.height = h + 'px';
+  const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * ((small ? .34 : .62) + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
   const tufts = Array.from({ length: small ? 5 : 12 }, () => { const x = R0() * W; return [x, near(x) + 14 + R0() * h * .12]; });
   const hill = (c, f, a, b, seed) => { const e = rng(seed), p1 = e() * 6, p2 = e() * 6, pts = line(x => f(x) + (small ? 0 : 6) + (small ? 1 : 3) * Math.sin(x / 37 + p1) + (small ? 1 : 2) * Math.sin(x / 13 + p2), Math.round(W / 9)); c.beginPath(); c.moveTo(-30, h + 40); pts.forEach(q => c.lineTo(...q)); c.lineTo(W + 30, h + 40); c.closePath(); const g = c.createLinearGradient(0, h * .2, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.globalAlpha = .5; c.strokeStyle = a; c.lineWidth = 7; if (BLUR) c.filter = 'blur(3px)'; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...q)); c.stroke(); if (BLUR) c.filter = 'none'; c.globalAlpha = .07; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, W, h); c.restore(); };
-  /* one old tree under the email box: a big draped crown, three smaller ones on branches, and someone home. It sits back, so it's drawn apart and laid in faintly */
-  const mail = document.querySelector('#join'), edge = mail ? mail.getBoundingClientRect() : { left: 40, width: 400, bottom: H * .7 }, tx = small ? W * .115 : edge.left + Math.min(edge.width, 420) * .42, Z = small ? clamp(W * .24, 76, 100) : clamp((H - h + far(tx) - edge.bottom - 34) / .97, 84, 250), up = Math.ceil(Z * 1.1);
-  const wet = (c, m, pal, sz, n, night) => { if (!dark) return paint(c, m, pal, sz, n); c.save(); c.translate(sz * .04, sz * .04); smooth(c, m); const g = c.createLinearGradient(-sz * .5, -sz * .4, sz * .5, sz * .5); g.addColorStop(0, night[0]); g.addColorStop(1, night[1]); c.fillStyle = g; c.fill(); c.restore(); };
-  /* a crown hangs like a mop: round on top, sides flaring out, a ragged hem */
-  const mop = (cx, base, w, t, n) => { const q = []; for (let i = 0; i <= 16; i++) { const a = Math.PI * (1 - i / 16), y = Math.sin(a) ** .8; q.push([cx - -Math.cos(a) * w * (.86 + .14 * (1 - y)), base - t * (.22 + .78 * y)]); } for (let i = 0; i <= n * 2; i++) q.push([cx + w * (1 - i / n), base + (i % 2 ? -.035 : .02) * (1 + w) + (i % 4 ? 0 : .012)]); return q; };
-  const tree = (c, r) => { const w = Math.max(1.5, Z * .014), z = q => q.map(([x, y]) => [x * Z, y * Z]), fill = (q, pal, cx, cy, sz, n, night) => { c.save(); c.translate(cx * Z, cy * Z); wet(c, q.map(([x, y]) => [(x - cx) * Z, (y - cy) * Z]), pal, Z * sz, n, night); c.restore(); }, crown = (cx, base, wd, t, n, seed) => { const q = mop(cx, base, wd, t, n); fill(q, 'leaf', cx, base - t * .45, wd * 1.5, seed, ['#35603f', '#274a33']); pen(c, z(q), r, w, true); };
-    const limb = q => { c.strokeStyle = dark ? '#4f3f31' : PAL.bark[2]; c.lineWidth = Z * .055; c.lineCap = 'round'; smooth(c, z(q), false); c.stroke(); pen(c, z(q.map(([x, y]) => [x, y + .03])), r, w * .85, false); };
-    limb([[-.06, -.2], [-.2, -.23], [-.33, -.34], [-.35, -.44]]); limb([[.05, -.28], [.2, -.33], [.34, -.4], [.37, -.52]]); limb([[.06, -.1], [.15, -.12], [.23, -.2]]);
-    const trunk = [[-.24, .03], [-.13, -.04], [-.1, -.2], [-.12, -.46], [.1, -.46], [.09, -.2], [.12, -.05], [.23, .03], [0, .03]]; fill(trunk, 'bark', 0, -.2, .4, 21, ['#5a4434', '#44352a']); pen(c, z(trunk.slice(0, 4)), r, w, false); pen(c, z(trunk.slice(4, 8)), r, w, false);
-    crown(-.37, -.4, .14, .25, 3, 5); crown(.4, -.47, .14, .29, 3, 9); crown(0, -.4, .25, .56, 5, 7); crown(.25, -.16, .115, .2, 3, 11);
-    [[[-.11, -.6], [-.12, -.52]], [[.1, -.72], [.115, -.63]], [[.02, -.55], [.02, -.48]], [[-.36, -.5], [-.365, -.45]], [[.41, -.6], [.415, -.54]]].forEach(([a, b]) => pen(c, z([a, [(a[0] + b[0]) / 2 + .008, (a[1] + b[1]) / 2], b]), r, w * .7, false));
-    const lit = ring(10, a => [-.06 + Math.cos(a) * .038, -.76 + Math.sin(a) * .042]); fill(lit, 'sun', -.06, -.76, .08, 3, ['#ffdf85', '#f6c75a']); pen(c, z(lit), r, w * .8, true);
-    pen(c, z([[-.045, .02], [-.045, -.07], [0, -.115], [.045, -.07], [.045, .02]]), r, w * .8, false); };
-  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, (h + up) * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + up + 'px'; c.scale(DPR, DPR); c.translate(0, up);
-    inColor(dark ? '#a9b3ae' : INK, 0, () => { const own = can(Z * 1.3 * DPR, (up + 12) * DPR), oc = own.getContext('2d'); oc.scale(DPR, DPR); oc.translate(Z * .65, up); tree(oc, r); c.globalAlpha = dark ? .72 : .6; c.drawImage(own, tx - Z * .65, far(tx) + Z * .03 - up, Z * 1.3, up + 12); c.globalAlpha = 1; hill(c, far, ...(dark ? ['#1f3227', '#18231d'] : ['#dcefd6', '#eef7ea']), 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); 
+  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, h * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + 'px'; c.scale(DPR, DPR);
+    inColor(dark ? '#a9b3ae' : INK, 0, () => { if (!small) { hill(c, far, ...(dark ? ['#1f3227', '#18231d'] : ['#dcefd6', '#eef7ea']), 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); }
     hill(c, near, ...(dark ? ['#294634', '#1b2c22'] : ['#bfe3b9', '#def1d8']), 8); pen(c, line(near, Math.round(W / 60)), r, 2.8 * k + .3); tufts.forEach(([x, y]) => { pen(c, [[x, y], [x - 4, y - 8]], r, 1.8); pen(c, [[x + 4, y], [x + 5, y - 11]], r, 1.8); pen(c, [[x + 8, y], [x + 13, y - 7]], r, 1.8); }); }); set.append(o); } }
 function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
   const spots = reduce ? [.07, .165, .3, .76, .655, .885] : [.07, .17, .31, .4, .655, .885];
-  (small ? [all[0], all[2]].map((a, i) => [a[0], a[1], a[2], [.1, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]]).filter(a => a[0] !== 'star')).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = reduce ? (body === 'star' ? box.t + 3 : ground()) - c.foot * c.s : -120 - i * 60; c.wait = reduce ? 0 : .5 + [.35, 0, .75, .9, 1.1, .55][i]; c.rot = (Math.random() - .5) * .5; cast.push(c); });
+  (small ? [all[0], all[2]].map((a, i) => [a[0], a[1], a[2], [.1, .88][i], a[4] * .85]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]]).filter(a => a[0] !== 'star')).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = ground() - c.foot * c.s; c.onGround = true; c.rot = 0; if (!reduce) { c.wait = 99; c.alpha = .01; } cast.push(c); });
   if (reduce) { document.body.classList.add('named', 'landed', 'ready'); return; }
-  cast.forEach(c => { c.wait += 3.8; });
   const star = new Character({ body: 'star', pal: 'star', look: 'joy', s: u * (small ? .92 : .9), born: 0, perch: true }); star.pose = { ...star.pose, rest: STAR, joy: STAR, face: 'joy' }; star.zoom = small ? 2.3 : 2.1; star.x = W / 2; star.y = H / 2 + star.foot * star.s * (star.zoom - 1);
   const z = star.s * star.zoom, p = BODY.star(); opening = { t: -.25, star, line: [...p, p[0], p[1]].map(q => [W / 2 + q[0] * z, H / 2 + q[1] * z]) };
 }
@@ -203,7 +189,7 @@ function open_(d) { const o = opening, c = o.star; o.t += d;
   /* then it floats up to the corner and turns into the logo; the name comes in, then the page */
   const u = (o.t - DRAW - LIFE - LOOK) / GLIDE; if (u <= 0) return; if (!o.from) o.from = [c.x, c.y - c.foot * c.s * (c.zoom - 1), c.zoom];
   const e = u >= 1 ? 1 : u < .5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3, m = mark.getBoundingClientRect(), z = Math.exp(mix(Math.log(o.from[2]), Math.log(MARK / c.s), e)); c.zoom = z; c.x = mix(o.from[0], m.left + m.width / 2, e); c.y = mix(o.from[1], m.top + m.height / 2, e) - Math.sin(Math.PI * e) * H * .03 + c.foot * c.s * (z - 1); c.joy = 1;
-  const b = document.body.classList; if (u >= .86) b.add('named'); if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; } if (u >= 1.25) { opening = null; b.add('ready'); roll(); } }
+  const b = document.body.classList; if (u >= .86) b.add('named'); if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; } if (u >= 1.25) { opening = null; b.add('ready'); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 1500); } }
 /* the star beside the name, drawn like everyone else */
 const mark = document.getElementById('mark'); let markBeat = '';
 function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
@@ -252,6 +238,7 @@ function step(d, t) {
     else if (c.born < 1) { c.born = Math.min(1, c.born + d / 1.5); if (c.born >= 1) { c.vy = -260; say(c); } continue; }
     /* what you drew stays a while, then fades to leave room for the next one */
     if (c.points && !c.held && (c.age += d) > 11) c.leaving = true;
+    if (!c.leaving && c.alpha < 1) c.alpha = Math.min(1, c.alpha + d / .8);
     if (c.leaving) c.alpha = Math.max(0, c.alpha - d / .7);
     c.joy = Math.max(0, c.joy - d); const gx = clamp((ptr.x - c.x) / 260, -1, 1) * c.s * .035, gy = clamp((ptr.y - c.y) / 260, -1, 1) * c.s * .03, on = ptr.seen && !c.held ? 1 : 0, look = Math.abs(gx * on - c.gx) + Math.abs(gy * on - c.gy); if (look > .6) shown = -1; c.gx += (gx * on - c.gx) * Math.min(1, d * 8); c.gy += (gy * on - c.gy) * Math.min(1, d * 8);
     const foot = c.foot * c.s;
@@ -308,7 +295,7 @@ function pose(t) { const down = kind !== 'point' || t > lifted + .06 ? 0 : t < p
 
 /* ---------- one frame: nothing is drawn unless something moved, and then only where it was and where it is ---------- */
 let last = 0;
-const moving = c => c.wait > 0 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
+const moving = c => c.wait > 0 || c.alpha < 1 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
 const around = (p, m) => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of p) { l = Math.min(l, q[0]); r = Math.max(r, q[0]); t = Math.min(t, q[1]); b = Math.max(b, q[1]); } return [l - m, t - m, r - l + m * 2, b - t + m * 2]; };
 function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
@@ -319,7 +306,9 @@ function frame(ms) {
   for (const c of cast) if (!c.wait) { const q = c.s * (c.onGround && !c.held && Math.abs(c.rot) < .1 ? 1.16 : 1.75) * Math.max(1, c.zoom || 1), up = c.s * (Math.max(1, c.zoom || 1) - 1); now.push([c.x - q, c.y - q - up, q * 2, q * 2 + up]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
   for (const c of cast) if (!c.wait) c.draw(fx, t);
   if (opening) openingInk(now);
-  const inkLine = (p, a, col = chalk()) => { if (p.length < 2) return; now.push(around(p, 14)); fx.save(); fx.globalAlpha = a; pen(fx, p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, rng(41 + (beat % 3) * 17), 4.2, false, col); fx.restore(); };
+  const inkLine = (p, a, col = chalk()) => { if (p.length < 2) return; now.push(around(p, 14)); const q = p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, draw = c => pen(c, q, rng(41 + (beat % 3) * 17), 4.2, false, col); if (a >= 1) return draw(fx);
+    /* a line is many short pieces, so it's drawn whole and then faded, or every overlap would show as a dot */
+    const xs = p.map(v => v[0]), ys = p.map(v => v[1]), l = Math.min(...xs) - 14, y0 = Math.min(...ys) - 14, w = Math.max(...xs) - l + 14, h = Math.max(...ys) - y0 + 14, o = can(Math.ceil(w * DPR), Math.ceil(h * DPR)), c = o.getContext('2d'); c.scale(DPR, DPR); c.translate(-l, -y0); draw(c); fx.save(); fx.globalAlpha = Math.max(0, a); fx.drawImage(o, l, y0, o.width / DPR, o.height / DPR); fx.restore(); };
   fade.forEach(f => inkLine(f.p, f.a)); if (stroke) inkLine(stroke, 1);
   if (talk) now.push(bubble(fx, t));
   before = now; }
@@ -329,7 +318,9 @@ setType();
 
 /* ---------- light and dark: a box with the sun or the moon in it ----------
    Tap it and the floor swings open, whoever is inside drops out and joins everyone else, then the roof opens for the other one. */
-let repaint = () => {}, swapFilm = () => {}, warmFilm = () => {};
+let repaint = () => {}, swapFilm = () => {}, warmFilm = () => {}, opened = () => {};
+/* the focus ring is for people moving around with a keyboard, never for a tap */
+addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) root.dataset.keys = ''; }, true); addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
 const sky = document.getElementById('sky'), box2 = sky && sky.querySelector('canvas'), BW = 38, BH = 32, CW = 104, CH = 128, CY = 58; let doors = null, boxBeat = -1;
 function setDark(on) { dark = on; root.dataset.theme = on ? 'dark' : 'light'; shown = -1; before = null; const el = document.getElementById('land'); if (el && !el.querySelector(on ? '.d' : '.l')) land(); repaint(); swapFilm(); if (sky) { sky.setAttribute('aria-pressed', on); boxBeat = -1; } }
 const MINI = { sun: 18, moon: 27 }, minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = MINI[kind], o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), rng(70 + b * 977), kind === 'sun' ? 1.8 : 2, true, INK);
@@ -348,7 +339,10 @@ function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!
 function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = MINI[kind] / s; c.x = b.left + b.width / 2; c.y = b.top + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
   const guests = cast.filter(q => q.free && !q.leaving); if (guests.length > (small ? 0 : 1)) guests[0].leaving = true; cast.push(c); }
 if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } warmFilm(); doors = { t: performance.now() / 1000, from, to }; });
-  const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); drawMark(ms / 1000); }; requestAnimationFrame(tick); }
+  const lines = document.querySelector('#more canvas'); let turn = 0, linesAt = '';
+  const drawLines = now => { if (!small || !lines) return; const open = more.getAttribute('aria-expanded') === 'true'; turn += ((open ? 1 : 0) - turn) * (reduce ? 1 : .22); if (Math.abs((open ? 1 : 0) - turn) < .01) turn = open ? 1 : 0; const beat = reduce ? 0 : Math.floor(now * 5) % 3, at = beat + '|' + turn + dark; if (at === linesAt) return; linesAt = at; const k = 3, c = lines.getContext('2d'); if (lines.width !== 44 * k) lines.width = lines.height = 44 * k; c.setTransform(k, 0, 0, k, 22 * k, 22 * k); c.clearRect(-22, -22, 44, 44); const q = rng(640 + beat * 977);
+    for (const d of [-1, 1]) { const a = -d * turn * Math.PI / 4, y = d * 4.6 * (1 - turn), L = 11, wob = 1.1 * (1 - turn * .6), at2 = (u, v) => [Math.cos(a) * u - Math.sin(a) * v, Math.sin(a) * u + Math.cos(a) * v + y]; pen(c, [at2(-L, .5 * d), at2(-L * .35, -wob), at2(L * .35, wob), at2(L, -.4 * d)], q, 2.3, false, chalk()); } };
+  const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); drawLines(ms / 1000); drawMark(ms / 1000); }; requestAnimationFrame(tick); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try { if (localStorage.theme) return; } catch { /* private window */ } setDark(e.matches); });
 
 /* ---------- the menu, on a phone ---------- */
@@ -356,6 +350,8 @@ const more = document.getElementById('more'), links = document.getElementById('l
 more.addEventListener('click', () => menu(!links.classList.contains('open'))); addEventListener('pointerdown', e => { if (!e.target.closest('#more,#links,#shade')) menu(false); }, true); document.getElementById('shade').addEventListener('click', () => menu(false)); addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
 
 /* ---------- sheets: Why Whims, support, privacy, terms ---------- */
+/* waits for the sheet's first frame, so a slow phone doesn't skip the way up */
+function riseUp(el) { if (reduce) return; el.style.transform = 'translateY(100%)'; const go = () => { el.style.transform = ''; el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,1,.32,1)' }); }; requestAnimationFrame(() => requestAnimationFrame(go)); }
 const sheet = document.getElementById('sheet'); let closeSheet = () => {};
 if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0 }); q.x = x; q.y = y; return q; };
   const box4 = (c, v, r, w) => v.slice(1).forEach((b, i) => pen(c, [v[i], [(v[i][0] + b[0]) / 2, (v[i][1] + b[1]) / 2], b], r, w));
@@ -380,7 +376,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new 
   bar.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); bar.setPointerCapture(e.pointerId); rail.grab = [e.clientY, paper.scrollTop]; aim(); });
   bar.addEventListener('pointermove', e => { if (rail.grab) paper.scrollTop = rail.grab[1] + (e.clientY - rail.grab[0]) * room() / (paper.clientHeight - 40 - bar.offsetHeight); });
   ['pointerup', 'pointercancel'].forEach(n => bar.addEventListener(n, () => { rail.grab = null; aim(); }));
-  function rise(html, name, at) { menu(false); path = at; if (html !== null) text.innerHTML = html; document.title = name; dress(); sheet.classList.remove('down'); if (!sheet.open) { sheet.showModal(); sheet.append(cursor); } paper.scrollTop = 0; paper.style.transform = ''; peek(); slide(); film.pause(); clearInterval(beat); if (!reduce && arts.length) beat = setInterval(repaint, 200); }
+  let still = 0; function rise(html, name, at) { still = performance.now() + 800; menu(false); path = at; if (html !== null) text.innerHTML = html; document.title = name; dress(); sheet.classList.remove('down'); const fresh = !sheet.open; if (fresh) { sheet.showModal(); sheet.append(cursor); } paper.scrollTop = 0; paper.style.transform = ''; if (fresh) riseUp(paper); peek(); slide(); film.pause(); clearInterval(beat); if (!reduce && arts.length) beat = setInterval(() => { if (performance.now() > still) repaint(); }, 200); }
   function lower() { if (!sheet.open || sheet.classList.contains('down')) return; sheet.classList.add('down'); clearInterval(beat); document.title = home; if (!reduce) film.play().catch(() => {}); setTimeout(() => { sheet.close(); document.body.append(cursor); sheet.classList.remove('down'); paper.style.transform = ''; }, reduce ? 0 : 300); }
   /* closing puts the address back too, so Back and the close button agree */
   const leave = closeSheet = () => { if (history.state && history.state.sheet) history.back(); else { history.replaceState(null, '', '/'); lower(); } };
@@ -410,16 +406,20 @@ sheet.addEventListener('submit', e => { e.preventDefault(); const f = e.target; 
 
 /* the word in the middle of the sentence, and whoever it belongs to */
 const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; let at = 0;
-if (!reduce) setInterval(() => { if (document.hidden || floodTo) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); const c = first[small ? [0, 2, 2, 1, 0][at] : WHO[at]]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
+/* on a phone the sentence is one line: its start stays put and its end glides over to meet each word */
+const hug = () => { const slot = slots[0].parentNode; slot.style.width = small ? slots[at].firstElementChild.getBoundingClientRect().width + 'px' : ''; }; hug(); addEventListener('resize', hug);
+/* the first word holds until the page has faded in, so everyone starts on the same one */
+let held1 = 0; if (!reduce) setInterval(() => { if (document.hidden || floodTo || !document.body.classList.contains('ready') || !held1++) return; slots[at].classList.remove('on'); at = (at + 1) % slots.length; slots[at].classList.add('on'); hug(); const c = first[small ? [0, 2, 2, 1, 0][at] : WHO[at]]; if (c && c.onGround && !c.held) { c.joy = 1.4; c.hop(430); } }, 2200);
 
 /* ---------- the walkthrough ---------- */
 const tour = document.getElementById('tour'), CAST = [['sun', 'sun', 'glad'], ['heart', 'heart', 'shy'], ['bubble', 'bubble', 'eager'], ['flower', 'pink', 'calm']]; let page = 0, pages = null, boil = 0;
 function build() { if (pages) return; const steps = tour.querySelector('.steps'), dots = tour.querySelector('.dots'), screen = tour.querySelector('.screen');
   const scenes = [...screen.querySelectorAll('.scene')];
   pages = CAST.map(([body, pal, look], i) => { const el = document.createElement('section'); el.className = 'step'; el.innerHTML = `<canvas aria-hidden="true"></canvas><h2 class="big" aria-label="${TYPE.tour[i]}"><span data-type="t${i}" data-align="left"></span></h2>`; steps.append(el); dots.append(document.createElement('i')); const all = [portrait(el.querySelector('canvas'), { body, pal, look, s: 62 }, 104, 104)]; return { el, scene: scenes[i], dot: dots.lastChild, draw: () => all.forEach(f => f()) }; }); setType(steps); }
-const clip = i => pages[i] && pages[i].scene.querySelector('video'), ready = v => { if (!v) return; const want = v.dataset.src; if (!v.src.endsWith(want)) { v.poster = want.replace('mp4', 'jpg'); v.preload = 'auto'; v.src = want; } };
+/* turned on once the dark clips are in */
+const TOURS = false, clip = i => pages[i] && pages[i].scene.querySelector('video'), ready = v => { if (!v) return; const want = v.dataset.src.replace('/tour/', dark && TOURS ? '/tour/dark-' : '/tour/'); if (!v.src.endsWith(want)) { v.poster = want.replace('mp4', 'jpg'); v.preload = 'auto'; v.src = want; } };
 function go(n) { page = clamp(n, 0, pages.length - 1); pages.forEach((_, i) => { if (i !== page) clip(i).pause(); }); const v = clip(page); ready(v); ready(clip(page + 1)); if (!reduce) { try { v.currentTime = 0; } catch { /* not loaded yet, so already at the start */ } v.play().catch(() => {}); } pages.forEach((p, i) => [p.el, p.scene, p.dot].forEach(e => e.classList.toggle('on', i === page))); tour.classList.toggle('last', page === pages.length - 1); }
-function openTour() { build(); go(0); tour.showModal(); tour.append(cursor); paused = true; film.pause(); if (!reduce) boil = setInterval(() => pages[page].draw(), 200); }
+function openTour() { build(); go(0); tour.showModal(); tour.append(cursor); if (small) riseUp(tour.querySelector('.card')); paused = true; film.pause(); if (!reduce) boil = setInterval(() => pages[page].draw(), 200); }
 tour.addEventListener('close', () => { clearInterval(boil); pages.forEach((_, i) => clip(i).pause()); document.body.append(cursor); paused = false; if (!reduce) film.play().catch(() => {}); });
 tour.addEventListener('click', e => { if (e.target === tour || e.target.closest('.x')) return tour.close(); if (!e.target.closest('.next')) return; if (page < pages.length - 1) go(page + 1); else { tour.close(); form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (!small) input.focus(); else setTimeout(() => input.focus(), 50); } });
 tour.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(page + 1); if (e.key === 'ArrowLeft') go(page - 1); });
@@ -428,12 +428,13 @@ phone.addEventListener('click', openTour); phone.addEventListener('keydown', e =
 
 /* the film waits for the page, so the words and characters are never held up by it */
 const films = [...phone.querySelectorAll('video')], load = v => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return v; }; let film = load(films[+dark]); film.classList.add('on');
-const roll = () => { if (!reduce) film.play().catch(() => {}); }; if (!opening) roll();
+/* it starts from its first screen, once the phone has landed and the words are in */
+const roll = () => { if (reduce) return; try { film.currentTime = 0; } catch { /* not loaded yet, so already at the start */ } if (!paused) film.play().catch(() => {}); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); } };
 /* both films run in step, so light and dark can cross over in the same half second as the page */
 const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
 swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => {}); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
-addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
-phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); const first = [...cast]; requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
+addEventListener('resize', size); start(); hug(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
+phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) settle(); if (!opening) setTimeout(() => opened(), 1500); const first = [...cast]; requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
 window.__whims = { cast: () => cast, state: () => ({ drawn, flood, stroke: !!stroke, fade: fade.length, held: !!held, talk: !!talk, said: !!saidShown, moving: cast.map(moving).join(), look: shown, drew }) };
 })();
