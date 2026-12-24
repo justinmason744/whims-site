@@ -246,8 +246,8 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   body{background:none;position:relative;height:auto;min-height:100%;overflow:clip;overscroll-behavior:auto;touch-action:manipulation}
   /* the top row stays put, and the page fades out under it */
   /* Safari colors the strip behind the clock to match a solid bar it can touch */
-  #top{display:block;position:fixed;inset:0 0 auto;height:58px;z-index:3;background-color:var(--ground);transition:background-color .5s,opacity .3s}
-  #top::after{content:'';position:absolute;inset:100% 0 auto;height:20px;background:linear-gradient(var(--ground),transparent);pointer-events:none}
+  /* one color that thins out at the bottom, so it changes with the page */
+  #top{display:block;position:fixed;inset:0 0 auto;height:78px;z-index:3;pointer-events:none;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 58px,transparent);mask-image:linear-gradient(#000 58px,transparent);transition:background-color .5s,opacity .3s}
   .joined #top{opacity:0}
   #brand{left:20px;gap:7px;font-size:18px}
   #soon{left:136px;top:15px;padding:0 11px;font-size:12.5px}
