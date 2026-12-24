@@ -205,9 +205,11 @@ const touch = matchMedia('(hover: none)').matches;
 let saidSprite = null;
 /* there's no ceiling: toss someone up and a meter follows them, the screen counting as sixty feet tall */
 let best = 0; const feet = n => { const g = []; let x = 0; for (const d of String(n)) { const l = TYPE.digits[+d]; l.g.forEach(([k, o]) => g.push([k, x + o + (620 - l.w) / 2])); x += 620; } x += 190; TYPE.toss.ft.g.forEach(([k, o]) => g.push([k, x + o])); return { g, w: x + TYPE.toss.ft.w }; };
-function toss(c) { if (small || c.vy > -650) return; c.toss = { ft: 0 }; saidSprite = null; talk = { c, w: [feet(0)], t: 0, words: '', meter: true }; }
+function toss(c) { if (small || c.vy > -420) return; c.toss = { ft: 0 }; saidSprite = null; talk = { c, w: [feet(0)], t: 0, words: '', meter: true }; }
 function measure(c) { const ft = Math.max(0, Math.round((ground() - c.y - c.foot * c.s) / V * 60)); if (ft <= c.toss.ft) return; c.toss.ft = ft; if (talk && talk.c === c && talk.meter) { talk.w = [feet(ft)]; saidSprite = null; } }
-function landed(c) { const { ft } = c.toss; c.toss = null; const line = ft < 70 ? '' : best >= 70 && ft > best ? 'New record!' : ft < 110 ? 'Nice toss!' : ft < 150 ? 'Great throw!' : 'Out of this world!'; best = Math.max(best, ft); if (!talk || talk.c !== c) return; saidSprite = null; talk = { c, w: line ? [TYPE.toss.say[line], feet(ft)] : [feet(ft)], t: line ? 0 : 2.8, words: `${line} ${ft} ft`.trim() }; document.getElementById('said').textContent = talk.words; if (line) c.joy = 3; }
+/* each height has its own lines, shuffled, and none comes back until the rest have been said */
+const decks = []; function cheer(tier) { if (!decks[tier] || !decks[tier].length) decks[tier] = [...TYPE.toss.say[tier]].map(l => [Math.random(), l]).sort((a, b) => a[0] - b[0]).map(l => l[1]); return decks[tier].pop(); }
+function landed(c) { const { ft } = c.toss; c.toss = null; const tier = ft >= 70 && best >= 70 && ft > best ? 5 : [25, 70, 110, 150].filter(n => ft >= n).length; best = Math.max(best, ft); if (!talk || talk.c !== c) return; const [text, line] = cheer(tier); saidSprite = null; talk = { c, w: [line, feet(ft)], t: tier ? 0 : 1.2, words: `${text} ${ft} ft` }; document.getElementById('said').textContent = talk.words; if (tier > 1) c.joy = 3; }
 function say(c, index = whim++) { saidSprite = null; talk = { c, w: TYPE.whims[index % TYPE.whims.length], t: 0, words: TYPE.words[index % TYPE.words.length] }; document.getElementById('said').textContent = talk.words; }
 /* everyone waits in one line: whoever has been here longest leaves when someone new arrives */
 function makeRoom() { const here = cast.filter(c => !c.leaving), most = small ? 4 : 5; let over = here.length - most; here.slice(0, -1).forEach(c => { if (over > 0 && !c.held) { c.leaving = true; over--; } }); }
@@ -342,7 +344,7 @@ setType();
 
 /* ---------- light and dark: a box with the sun or the moon in it ----------
    Tap it and the floor swings open, whoever is inside drops out and joins everyone else, then the roof opens for the other one. */
-let repaint = () => {}, swapFilm = () => {}, warmFilm = () => {}, opened = () => {};
+let repaint = () => {}, swapFilm = () => {}, warmFilm = () => {}, opened = () => {}, toured = () => {};
 /* the focus ring is for people moving around with a keyboard, never for a tap */
 addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) root.dataset.keys = ''; }, true); addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
 const sky = document.getElementById('sky'), box2 = sky && sky.querySelector('canvas'), BW = 38, BH = 32, CW = 104, CH = 128, CY = 58; let doors = null, boxBeat = -1;
@@ -439,7 +441,7 @@ function build() { if (pages) return; const steps = tour.querySelector('.steps')
 const clip = i => pages[i] && pages[i].scene.querySelector('video'), ready = v => { if (!v) return; const want = v.dataset.src.replace('/tour/', dark ? '/tour/dark-' : '/tour/'); if (!v.src.endsWith(want)) { v.poster = want.replace('mp4', 'jpg'); v.preload = 'auto'; v.src = want; } };
 let start1 = 0; function go(n, after = 0) { page = clamp(n, 0, pages.length - 1); pages.forEach((_, i) => { if (i !== page) clip(i).pause(); }); const v = clip(page); ready(v); ready(clip(page + 1)); if (!reduce) { try { v.currentTime = 0; } catch { /* not loaded yet, so already at the start */ } clearTimeout(start1); start1 = setTimeout(() => { if (tour.open) v.play().catch(() => {}); }, after); } pages.forEach((p, i) => [p.el, p.scene, p.dot].forEach(e => e.classList.toggle('on', i === page))); tour.classList.toggle('last', page === pages.length - 1); }
 const card = tour.querySelector('.card'); let leaving = false;
-function openTour() { if (tour.open) return; build(); paused = true; film.pause(); go(0, small && !reduce ? 620 : 0); root.style.setProperty('--y', scrollY + 'px'); tour.showModal(); tour.append(cursor); if (small) riseUp(card); else if (!reduce) boil = setInterval(() => pages[page].draw(), 200); }
+function openTour() { if (tour.open) return; toured(); build(); paused = true; film.pause(); go(0, small && !reduce ? 620 : 0); root.style.setProperty('--y', scrollY + 'px'); tour.showModal(); tour.append(cursor); if (small) riseUp(card); else if (!reduce) boil = setInterval(() => pages[page].draw(), 200); }
 /* on a phone the sheet goes back down the way it came */
 function closeTour(then = () => {}) { if (leaving) return; if (!small || reduce) { tour.close(); then(); return; } leaving = true; tour.classList.add('down'); card.animate([{ transform: card.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 280, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).onfinish = a => { tour.close(); a.target.cancel(); card.style.transform = ''; tour.classList.remove('down'); leaving = false; then(); }; }
 tour.addEventListener('cancel', e => { e.preventDefault(); closeTour(); });
@@ -463,7 +465,7 @@ const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime =
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
 swapFilm = () => { const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused) v.play().catch(() => {}); if (reduce) still(); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
 /* a hand reaches in and taps the phone twice, now and then, until you do; never while you're already on it, or drawing */
-const poke = document.getElementById('poke'), px = poke.getContext('2d'); let poked = false, poking = 0;
+const poke = document.getElementById('poke'), px = poke.getContext('2d'); let poked = false, poking = 0; try { poked = !!localStorage.toured; } catch { /* private window */ }
 function drawPoke(b, press) { const w = 132, k = Math.min(3, DPR); if (poke.width !== w * k) poke.width = poke.height = w * k; px.setTransform(k, 0, 0, k, 0, 0); px.clearRect(0, 0, w, w); px.translate(50, 42); px.scale(2.5, 2.5); inColor(chalk(), 0, () => hand(px, 0, 0, b, 'point', press)); }
 function reach() { if (poked || paused || ptr.down || phone.matches(':hover') || document.hidden || sheet.open || scrollY > V * .45 || document.activeElement === input) return;
   poke.style.scale = clamp(phone.offsetWidth / 300, .6, 1.2);
@@ -474,8 +476,11 @@ function reach() { if (poked || paused || ptr.down || phone.matches(':hover') ||
   taps.forEach((at, i) => phone.animate([{ scale: 1 }, { scale: .978, offset: .28 }, { scale: i ? 1.012 : 1, offset: .66 }, { scale: 1 }], { duration: i ? 520 : 300, delay: at * 1000, easing: 'ease-out' }));
   const go = () => { const t = (performance.now() - t0) / 1000; if (id !== poking || t > 2.5) return; const near = taps.some(at => t > at - .05 && t < at + .2), down = taps.some(at => t > at && t < at + .15), b = Math.floor(t * 5) % 3, press = down ? 1 : near ? .5 : 0, key = b + ' ' + press + dark; if (key !== was) { was = key; drawPoke(b, press); } requestAnimationFrame(go); }; go(); }
 const withdraw = () => { poking++; poke.getAnimations().forEach(a => a.effect.getComputedTiming().progress < .7 && poke.animate([{ opacity: getComputedStyle(poke).opacity }, { opacity: 0 }], 160).finished.then(() => a.cancel())); poke.style.opacity = 0; };
-phone.addEventListener('click', () => { poked = true; withdraw(); }); phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
-{ const first = opened; opened = () => { first(); setTimeout(reach, 2600); setInterval(reach, 9000); }; }
+toured = () => { poked = true; withdraw(); try { localStorage.toured = 1; } catch { /* private window */ } }; phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
+/* it keeps time with the film: once onboarding has played through, or partway in on a phone, then once every other time around */
+const CUE = 12.3; let seen = 0, turns = 0, idle = 0;
+function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .2) > (seen ? 45 : CUE)) { idle = 0; seen = 1; reach(); } return; } const now = film.currentTime, before = seen; seen = now || .01; if (small ? before < CUE && now >= CUE && now - before < 1 : before - now > 5) { if (turns++ % 2 === 0) setTimeout(reach, small ? 0 : 1100); } }
+{ const first = opened; opened = () => { first(); setInterval(cue, 200); }; }
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
 phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) { settle(); still(); } if (!opening) setTimeout(() => opened(), 1050); requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
 })();
