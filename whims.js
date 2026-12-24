@@ -383,6 +383,8 @@ more.addEventListener('click', () => menu(!links.classList.contains('open'))); a
 /* ---------- sheets: Why Whims, support, privacy, terms ---------- */
 /* waits for the sheet's first frame, so a slow phone doesn't skip the way up */
 function riseUp(el) { if (reduce) return; el.style.transform = 'translateY(100%)'; const go = () => { el.style.transform = ''; el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,1,.32,1)' }); }; requestAnimationFrame(() => requestAnimationFrame(go)); }
+/* takes you to the email box, wherever the page is scrolled to */
+function toJoin() { form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (small) form.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); input.focus({ preventScroll: true }); }
 const sheet = document.getElementById('sheet'); let closeSheet = () => {};
 if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0 }); q.x = x; q.y = y; return q; };
   const box4 = (c, v, r, w) => v.slice(1).forEach((b, i) => pen(c, [v[i], [(v[i][0] + b[0]) / 2, (v[i][1] + b[1]) / 2], b], r, w));
@@ -415,7 +417,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new 
   const SHEETS = ['/why/', '/support/', '/privacy/', '/terms/'], open = (at, push) => fetchPage(at).then(([html, name]) => { if (push) history.pushState({ sheet: at }, '', at); rise(html, name, at); }).catch(() => { location.href = at; });
   document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && SHEETS.includes(a.getAttribute('href'))) fetchPage(a.getAttribute('href')).catch(() => {}); });
   document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const to = a.getAttribute('href'); if (SHEETS.includes(to)) { e.preventDefault(); open(to, true); }
-    else if (sheet.contains(a) && to[0] === '#') { e.preventDefault(); if (to === '#join') { leave(); form.classList.remove('here'); setTimeout(() => { form.classList.add('here'); input.focus(); }, 320); } else text.querySelector(to).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); } });
+    else if (sheet.contains(a) && to[0] === '#') { e.preventDefault(); if (to === '#join') { sheet.addEventListener('close', () => requestAnimationFrame(toJoin), { once: true }); leave(); } else text.querySelector(to).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); } });
   addEventListener('popstate', () => { const at = location.pathname; if (SHEETS.includes(at)) open(at); else lower(); });
   sheet.addEventListener('cancel', e => { e.preventDefault(); leave(); }); sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.x')) leave(); });
   /* on a phone, pull it down from the top to close */
@@ -454,7 +456,7 @@ function openTour() { if (tour.open) return; toured(); build(); paused = true; f
 function closeTour(then = () => {}) { if (leaving) return; if (!small || reduce) { tour.close(); then(); return; } leaving = true; tour.classList.add('down'); card.animate([{ transform: card.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 280, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).onfinish = a => { tour.close(); a.target.cancel(); card.style.transform = ''; tour.classList.remove('down'); leaving = false; then(); }; }
 tour.addEventListener('cancel', e => { e.preventDefault(); closeTour(); });
 tour.addEventListener('close', () => { clearInterval(boil); pages.forEach((_, i) => clip(i).pause()); document.body.append(cursor); paused = false; if (!reduce) film.play().catch(() => {}); });
-tour.addEventListener('click', e => { if (e.target === tour || e.target.closest('.x')) return closeTour(); if (!e.target.closest('.next')) return; if (page < pages.length - 1) go(page + 1); else closeTour(() => { form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (small) form.scrollIntoView({ block: 'center' }); input.focus({ preventScroll: small }); }); });
+tour.addEventListener('click', e => { if (e.target === tour || e.target.closest('.x')) return closeTour(); if (!e.target.closest('.next')) return; if (page < pages.length - 1) go(page + 1); else closeTour(() => { toJoin(); }); });
 tour.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(page + 1); if (e.key === 'ArrowLeft') go(page - 1); });
 /* swipe sideways to step through; on a phone, pull down to close */
 let from = null; tour.addEventListener('touchstart', e => { from = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
