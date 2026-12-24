@@ -4,7 +4,7 @@ const TYPE = window.WHIMS_TYPE, reduce = matchMedia('(prefers-reduced-motion: re
 /* words arrive as letters and positions, so each letter's shape is sent once */
 const lettering = l => l.g.map(([k, x]) => `<path transform="translate(${x})" d="${TYPE.glyphs[k]}"/>`).join('');
 const outline = l => { if (!l.p2) { l.p2 = new Path2D(); l.g.forEach(([k, x]) => l.p2.addPath(new Path2D(TYPE.glyphs[k]), new DOMMatrix([1, 0, 0, 1, x, 0]))); } return l.p2; };
-function setType(root = document) { root.querySelectorAll('[data-type]').forEach(el => { const lines = TYPE[el.dataset.type], lead = +(el.dataset.lead || 1.14) * 1000, w = Math.max(...lines.map(l => l.w)), mid = el.dataset.align !== 'left'; el.innerHTML = `<svg viewBox="-20 -900 ${w + 40} ${lead * (lines.length - 1) + 1180}" style="width:${(w + 40) / 1000}em" aria-hidden="true">${lines.map((l, i) => `<g transform="translate(${mid ? (w - l.w) / 2 : 0} ${i * lead})">${lettering(l)}</g>`).join('')}</svg>`; }); }
+function setType(root = document) { root.querySelectorAll('[data-type]').forEach(el => { const lines = TYPE[el.dataset.type], lead = +(el.dataset.lead || 1.14) * 1000, w = Math.max(...lines.map(l => l.w)), mid = el.dataset.align !== 'left'; el.innerHTML = `<svg viewBox="-20 -900 ${w + 40} ${lead * (lines.length - 1) + 1180}" style="width:${(w + 40) / 1000}em" aria-hidden="true">${lines.map((l, i) => `<g transform="translate(${mid ? (w - l.w) / 2 : 0} ${i * lead})">${lettering(l)}</g>`).join('')}</svg>`; if (!mid) { const v = el.firstChild, x = Math.min(...[...v.children].map(g => g.getBBox().x)); v.style.setProperty('--bear', -(20 + x) / 1000 + 'em'); } }); }
 const INK = '#15161a', TAU = Math.PI * 2;
 /* light or dark: whatever the device says, until someone taps the box */
 const root = document.documentElement; let dark = root.dataset.theme === 'dark', plain = INK, wide = 0;
@@ -12,7 +12,7 @@ const chalk = () => dark ? '#eceef2' : INK;
 /* everything inside is drawn in this color, and this much thicker */
 function inColor(col, more, f) { const a = plain, b = wide; plain = col; wide = more; f(); plain = a; wide = b; }
 const PAL = {
-  moon: ['#D9A400', '#F3D34E', '#F9E88F', '#FFF8D2'], bubble: ['#1F4FE0', '#4F86FF', '#9DBBFF', '#D8E4FF'], heart: ['#D62E5C', '#FF5C7A', '#FF9EA6', '#FFD3CF'],
+  leaf: ['#3E8B50', '#79BF7C', '#A3D89D', '#D0EEC8'], bark: ['#7E5233', '#B98A60', '#D8AF86', '#EFD8BE'], moon: ['#D9A400', '#F3D34E', '#F9E88F', '#FFF8D2'], bubble: ['#1F4FE0', '#4F86FF', '#9DBBFF', '#D8E4FF'], heart: ['#D62E5C', '#FF5C7A', '#FF9EA6', '#FFD3CF'],
   star: ['#F0701E', '#FF9433', '#FFB84D', '#FFDF94'], gift: ['#7A3FD6', '#A574FF', '#D2B8FF', '#EDE3FF'],
   sun: ['#F08C00', '#FFB938', '#FFD978', '#FFF0C2'], mint: ['#0B7A6B', '#22B39C', '#7FDCC9', '#CFF3EA'],
   pink: ['#B5179E', '#E14FC4', '#F49BE0', '#FBD5F2'], leaf: ['#2B8A3E', '#51C06A', '#A3E2A8', '#DDF5DD'], sky: ['#1971C2', '#4DA3F0', '#A5D2FA', '#DCEEFE']
@@ -163,16 +163,27 @@ function size() { W = innerWidth; H = innerHeight; small = W < 720; front.width 
 function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top }; }
 const unit = () => small ? clamp(W * .17, 54, 76) : clamp(Math.min(W * .082, H * .135), 72, 128);
 const ground = () => H - (small ? 20 : 30);
-/* hills in the same loose line and off-register paint, with a few flowers */
-function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? H * .17 : clamp(H * .21, 120, 210)), R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; el.style.height = h + 'px';
+/* hills in the same loose line and off-register paint, with a big old tree on the far one */
+function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? H * .17 : clamp(H * .21, 120, 260)), R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; el.style.height = h + 'px';
   const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * (.62 + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
-  const flowers = (small ? [.26, .4, .72] : [.012, .235, .385, .45, .52, .575, .815, .972]).map((u, i) => { const x = u * W, back = i % 3 === 1; return { x, y: (back ? far : near)(x) + (back ? 5 : 8), s: (back ? 15 : 22) * k * (.85 + R0() * .3), up: (back ? 15 : 25) * k * (.8 + R0() * .5), lean: (R0() - .5) * 9, pal: ['pink', 'sun', 'sky', 'heart', 'gift'][i % 5], n: 5 + i % 2 }; });
   const tufts = Array.from({ length: small ? 5 : 12 }, () => { const x = R0() * W; return [x, near(x) + 14 + R0() * h * .12]; });
   const hill = (c, f, a, b, seed) => { const e = rng(seed), p1 = e() * 6, p2 = e() * 6, pts = line(x => f(x) + (small ? 0 : 6) + (small ? 1 : 3) * Math.sin(x / 37 + p1) + (small ? 1 : 2) * Math.sin(x / 13 + p2), Math.round(W / 9)); c.beginPath(); c.moveTo(-30, h + 40); pts.forEach(q => c.lineTo(...q)); c.lineTo(W + 30, h + 40); c.closePath(); const g = c.createLinearGradient(0, h * .2, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.globalAlpha = .5; c.strokeStyle = a; c.lineWidth = 7; if (BLUR) c.filter = 'blur(3px)'; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...q)); c.stroke(); if (BLUR) c.filter = 'none'; c.globalAlpha = .07; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, W, h); c.restore(); };
-  const bloom = (c, f, r) => { const tx = f.x + f.lean, ty = f.y - f.up, w = Math.max(1.6, f.s * .11); curve(c, f.x, f.y, f.x + f.lean * .1, f.y - f.up * .5, tx, ty, r, w); curve(c, f.x, f.y - f.up * .3, f.x + f.s * .3, f.y - f.up * .62, f.x + f.s * .5, f.y - f.up * .45, r, w * .9); const p = polar(40, a => f.s * (.38 + .14 * Math.abs(Math.cos(a * f.n / 2)))); c.save(); c.translate(tx, ty - f.s * .3); if (dark) cutout(c, p, f.s); paint(c, p, f.pal, f.s, f.n + f.x); pen(c, p.filter((_, i) => i % 2 === 0), r, w, true, INK); pen(c, ring(7, a => [Math.cos(a) * f.s * .11, Math.sin(a) * f.s * .11]), r, w * .9, true, INK); c.restore(); };
-  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, h * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + 'px'; c.scale(DPR, DPR);
-    inColor(dark ? '#a9b3ae' : INK, 0, () => { hill(c, far, ...(dark ? ['#1f3227', '#18231d'] : ['#dcefd6', '#eef7ea']), 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); flowers.filter((_, i) => i % 3 === 1).forEach(f => bloom(c, f, r));
-    hill(c, near, ...(dark ? ['#294634', '#1b2c22'] : ['#bfe3b9', '#def1d8']), 8); pen(c, line(near, Math.round(W / 60)), r, 2.8 * k + .3); tufts.forEach(([x, y]) => { pen(c, [[x, y], [x - 4, y - 8]], r, 1.8); pen(c, [[x + 4, y], [x + 5, y - 11]], r, 1.8); pen(c, [[x + 8, y], [x + 13, y - 7]], r, 1.8); }); flowers.filter((_, i) => i % 3 !== 1).forEach(f => bloom(c, f, r)); }); set.append(o); } }
+  /* one tree with a lumpy crown, a thick trunk, and a door and a lit window for whoever lives in it */
+  const Z = small ? 108 : clamp(Math.min(H * .33, W * .22), 150, 430), tx = W * (small ? .93 : .5), up = Math.ceil(Z * 1.05), puff = (cx, cy, rx, ry, n, e) => ring(72, a => { const q = .94 + .17 * Math.abs(Math.sin(a * n / 2 + e)) - .03 * Math.sin(a * 3 + e); return [cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q]; });
+  const wet = (c, m, pal, sz, n, night) => { if (!dark) return paint(c, m, pal, sz, n); c.save(); c.translate(sz * .04, sz * .04); smooth(c, m); const g = c.createLinearGradient(-sz * .5, -sz * .4, sz * .5, sz * .5); g.addColorStop(0, night[0]); g.addColorStop(1, night[1]); c.fillStyle = g; c.fill(); c.restore(); };
+  const tree = (c, r) => { const w = Math.max(1.7, Z * .0115), z = q => q.map(([x, y]) => [x * Z, y * Z]), leaf = (q, cx, cy, n, sz) => { c.save(); c.translate(cx * Z, cy * Z); const m = q.map(([x, y]) => [(x - cx) * Z, (y - cy) * Z]); wet(c, m, 'leaf', Z * sz, n, ['#35603f', '#274a33']); c.restore(); pen(c, z(q).filter((_, i) => i % 2 === 0), r, w, true); };
+    c.save(); c.translate(tx, far(tx) + Z * .03);
+    const trunk = [[-.19, .03], [-.115, -.05], [-.095, -.2], [-.13, -.36], [-.2, -.47], [-.13, -.5], [-.05, -.42], [.02, -.52], [.1, -.5], [.085, -.36], [.16, -.42], [.27, -.45], [.28, -.41], [.17, -.34], [.105, -.24], [.11, -.1], [.15, -.03], [.22, .03], [.08, .01], [-.05, .02]];
+    c.save(); c.translate(0, -.24 * Z); wet(c, trunk.map(([x, y]) => [x * Z, (y + .24) * Z]), 'bark', Z * .5, 21, ['#5a4434', '#44352a']); c.restore(); pen(c, z(trunk.slice(0, 5)), r, w, false); pen(c, z(trunk.slice(9, 18)), r, w, false);
+    leaf(puff(.3, -.5, .13, .09, 7, 1), .3, -.5, 5, .22); leaf(puff(-.02, -.71, .39, .235, 11, .4), -.02, -.71, 8, .62);
+    [[[-.27, -.66], [-.22, -.62], [-.16, -.65]], [[.08, -.6], [.14, -.56], [.2, -.6]], [[-.1, -.83], [-.05, -.8], [.01, -.83]], [[.16, -.78], [.21, -.75], [.26, -.78]]].forEach(q => pen(c, z(q), r, w * .8, false));
+    const lit = (q, cx, cy, sz) => { c.save(); c.translate(cx * Z, cy * Z); wet(c, q.map(([x, y]) => [(x - cx) * Z, (y - cy) * Z]), 'sun', Z * sz, 3, ['#ffdf85', '#f6c75a']); c.restore(); pen(c, z(q), r, w * .85, true); };
+    lit(ring(12, a => [-.06 + Math.cos(a) * .052, -.68 + Math.sin(a) * .055]), -.06, -.68, .11); pen(c, z([[-.06, -.735], [-.058, -.68], [-.06, -.625]]), r, w * .6, false); pen(c, z([[-.112, -.68], [-.06, -.678], [-.008, -.68]]), r, w * .6, false);
+    pen(c, z([[-.035, .01], [-.04, -.08], [-.02, -.13], [.012, -.145], [.045, -.125], [.058, -.08], [.055, .01]]), r, w * .85, false); dot(c, .036 * Z, -.06 * Z, w * .75, r);
+    c.restore(); };
+  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, (h + up) * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + up + 'px'; c.scale(DPR, DPR); c.translate(0, up);
+    inColor(dark ? '#a9b3ae' : INK, 0, () => { tree(c, r); hill(c, far, ...(dark ? ['#1f3227', '#18231d'] : ['#dcefd6', '#eef7ea']), 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); 
+    hill(c, near, ...(dark ? ['#294634', '#1b2c22'] : ['#bfe3b9', '#def1d8']), 8); pen(c, line(near, Math.round(W / 60)), r, 2.8 * k + .3); tufts.forEach(([x, y]) => { pen(c, [[x, y], [x - 4, y - 8]], r, 1.8); pen(c, [[x + 4, y], [x + 5, y - 11]], r, 1.8); pen(c, [[x + 8, y], [x + 13, y - 7]], r, 1.8); }); }); set.append(o); } }
 function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
   const spots = reduce ? [.07, .165, .3, .76, .655, .885] : [.07, .17, .31, .4, .655, .885];
@@ -208,7 +219,7 @@ function alive(raw, auto) {
   const n = 44, out = [], loop = raw.concat([raw[0]]); let tot = 0; const seg = loop.slice(1).map((p, i) => { const d = Math.hypot(p[0] - loop[i][0], p[1] - loop[i][1]); tot += d; return d; });
   for (let i = 0, k = 0, acc = 0; i < n; i++) { const want = i / n * tot; while (k < seg.length - 1 && acc + seg[k] < want) acc += seg[k++]; const u = seg[k] ? (want - acc) / seg[k] : 0; out.push([mix(loop[k][0], loop[k + 1][0], u), mix(loop[k][1], loop[k + 1][1], u)]); }
   const soft = out.map((p, i) => { const a = out[(i + n - 1) % n], c = out[(i + 1) % n]; return [(a[0] + p[0] * 2 + c[0]) / 4, (a[1] + p[1] * 2 + c[1]) / 4]; });
-  const s = clamp(big, unit() * .6, unit() * 1.6), cx = (l + r) / 2, cy = (t + b) / 2, pals = Object.keys(PAL), c = new Character({ points: soft.map(p => [(p[0] - cx) / big, (p[1] - cy) / big]), pal: pals[(drawn * 4 + 7) % pals.length], look: FACES[(drawn * 3 + (auto ? 0 : 1)) % FACES.length], s });
+  const s = clamp(big, unit() * .6, unit() * 1.1), cx = (l + r) / 2, cy = (t + b) / 2, pals = Object.keys(PAL).filter(k => k !== 'leaf' && k !== 'bark'), c = new Character({ points: soft.map(p => [(p[0] - cx) / big, (p[1] - cy) / big]), pal: pals[(drawn * 4 + 7) % pals.length], look: FACES[(drawn * 3 + (auto ? 0 : 1)) % FACES.length], s });
   c.x = cx; c.y = cy; c.born = reduce ? 1 : 0; c.joy = 2.4; cast.push(c); drawn++; if (!auto) document.body.classList.add('drawn');
   const yours = cast.filter(q => q.points); if (yours.length > (small ? 1 : 2)) yours[0].leaving = true;
 }
@@ -307,7 +318,9 @@ setType();
 let repaint = () => {}, swapFilm = () => {};
 const sky = document.getElementById('sky'), box2 = sky && sky.querySelector('canvas'), BW = 38, BH = 32, CW = 104, CH = 128, CY = 58; let doors = null, boxBeat = -1;
 function setDark(on) { dark = on; root.dataset.theme = on ? 'dark' : 'light'; shown = -1; before = null; const el = document.getElementById('land'); if (el && !el.querySelector(on ? '.d' : '.l')) land(); repaint(); swapFilm(); if (sky) { sky.setAttribute('aria-pressed', on); boxBeat = -1; } }
-const minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = 27, o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), rng(70 + b * 977), 2, true, INK); return o; })()); }
+const MINI = { sun: 18, moon: 27 }, minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = MINI[kind], o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), rng(70 + b * 977), kind === 'sun' ? 1.8 : 2, true, INK);
+  if (kind === 'sun') { const q = rng(90 + b * 977); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, l = i % 2 ? 13.2 : 14; pen(c, [[Math.cos(a) * 10.6, Math.sin(a) * 10.6], [Math.cos(a) * l, Math.sin(a) * l]], q, 1.7, false, chalk()); } }
+  return o; })()); }
 function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!doors && beat === boxBeat) return; boxBeat = beat; const c = box2.getContext('2d'), k = Math.min(3, Math.max(2, devicePixelRatio || 1)); if (box2.width !== CW * k) { box2.width = CW * k; box2.height = CH * k; }
   c.setTransform(k, 0, 0, k, CW / 2 * k, CY * k); c.clearRect(-CW, -CH, CW * 2, CH * 2); const t = doors ? now - doors.t : 0, part = (a, b) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); }, springy = (a, b) => { const u = clamp((t - a) / (b - a)); return u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 7); };
   let floor = 0, roof = 0, kind = dark ? 'moon' : 'sun', y = 0, sq = 0, a = 1;
@@ -318,7 +331,7 @@ function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!
   if (a > 0) { c.save(); c.globalAlpha = a; c.translate(0, y + 11); c.scale(1 + sq, 1 - sq); c.drawImage(mini(kind, beat), -24, -35, 48, 48); c.restore(); }
   const r = rng(300 + beat * 977), w = BW / 2, h = BH / 2, ink = chalk(), flap = (x, yy, dir, open, down) => { const g = Math.PI * .66 * open, L = w; pen(c, [[x, yy], [x + dir * Math.cos(g) * L * .5, yy + down * Math.sin(g) * L * .5], [x + dir * Math.cos(g) * L, yy + down * Math.sin(g) * L]], r, 2.3, false, ink); };
   pen(c, [[-w, -h], [-w - .6, 0], [-w, h]], r, 2.3, false, ink); pen(c, [[w, -h], [w + .5, 0], [w, h]], r, 2.3, false, ink); flap(-w, h, 1, floor, 1); flap(w, h, -1, floor, 1); flap(-w, -h, 1, roof, -1); flap(w, -h, -1, roof, -1); }
-function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = 27 / s; c.x = b.left + b.width / 2; c.y = b.top + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
+function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = MINI[kind] / s; c.x = b.left + b.width / 2; c.y = b.top + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
   const guests = cast.filter(q => q.free && !q.leaving); if (guests.length > (small ? 0 : 1)) guests[0].leaving = true; cast.push(c); }
 if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } doors = { t: performance.now() / 1000, from, to }; });
   const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); }; requestAnimationFrame(tick); }
@@ -329,7 +342,7 @@ const more = document.getElementById('more'), links = document.getElementById('l
 more.addEventListener('click', () => menu(!links.classList.contains('open'))); addEventListener('pointerdown', e => { if (!e.target.closest('#more,#links')) menu(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
 
 /* ---------- sheets: Why Whims, support, privacy, terms ---------- */
-const sheet = document.getElementById('sheet');
+const sheet = document.getElementById('sheet'); let closeSheet = () => {};
 if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0 }); q.x = x; q.y = y; return q; };
   const box4 = (c, v, r, w) => v.slice(1).forEach((b, i) => pen(c, [v[i], [(v[i][0] + b[0]) / 2, (v[i][1] + b[1]) / 2], b], r, w));
   const ART = {
@@ -347,7 +360,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new 
   function rise(html, name, at) { menu(false); path = at; if (html !== null) text.innerHTML = html; document.title = name; dress(); sheet.classList.remove('down'); if (!sheet.open) sheet.showModal(); paper.scrollTop = 0; paper.style.transform = ''; film.pause(); clearInterval(beat); if (!reduce && arts.length) beat = setInterval(repaint, 200); }
   function lower() { if (!sheet.open || sheet.classList.contains('down')) return; sheet.classList.add('down'); clearInterval(beat); document.title = home; if (!reduce) film.play().catch(() => {}); setTimeout(() => { sheet.close(); sheet.classList.remove('down'); paper.style.transform = ''; }, reduce ? 0 : 300); }
   /* closing puts the address back too, so Back and the close button agree */
-  const leave = () => { if (history.state && history.state.sheet) history.back(); else { history.replaceState(null, '', '/'); lower(); } };
+  const leave = closeSheet = () => { if (history.state && history.state.sheet) history.back(); else { history.replaceState(null, '', '/'); lower(); } };
   const pages2 = {}, fetchPage = at => pages2[at] || (pages2[at] = fetch(at).then(q => { if (!q.ok) throw 0; return q.text(); }).then(h => { const d = new DOMParser().parseFromString(h, 'text/html'); return [d.querySelector('#sheet .text').innerHTML, d.title]; }).catch(e => { delete pages2[at]; throw e; }));
   const SHEETS = ['/why/', '/support/', '/privacy/', '/terms/'], open = (at, push) => fetchPage(at).then(([html, name]) => { if (push) history.pushState({ sheet: at }, '', at); rise(html, name, at); }).catch(() => { location.href = at; });
   document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && SHEETS.includes(a.getAttribute('href'))) fetchPage(a.getAttribute('href')).catch(() => {}); });
@@ -363,11 +376,14 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new 
 
 /* ---------- the list ---------- */
 const input = form.querySelector('input[type=email]'), note = document.getElementById('note'), tell = m => { note.textContent = m; copy.classList.toggle('wrong', !!m); };
-form.addEventListener('submit', async e => { e.preventDefault(); tell(''); const email = input.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Check your email address.'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); input.focus(); return; }
-  if (form.website.value) return; form.classList.add('busy');
-  try { const r = await fetch(form.dataset.url, { method: 'POST', headers: { 'content-type': 'application/json', apikey: form.dataset.key }, body: JSON.stringify({ address: email }) }); if (!r.ok) throw 0;
-    input.blur(); document.body.classList.add('joined'); document.getElementById('status').textContent = "You're on the list. We'll email you when Whims is ready."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; document.body.classList.remove('joined'); form.reset(); }, 4400); }
-  catch { tell("That didn't go through. Try again."); } form.classList.remove('busy'); });
+function hooray() { document.body.classList.add('joined'); document.getElementById('status').textContent = "You're on the list. We'll email you when Whims is ready."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; document.body.classList.remove('joined'); form.reset(); }, 4400); }
+/* the same box on the page and at the end of the sheet */
+async function join(f, tell, done) { tell(''); const field = f.querySelector('input[type=email]'), email = field.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Check your email address.'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); field.focus(); return; }
+  if (f.website.value || f.classList.contains('busy')) return; f.classList.add('busy');
+  try { const r = await fetch(form.dataset.url, { method: 'POST', headers: { 'content-type': 'application/json', apikey: form.dataset.key }, body: JSON.stringify({ address: email }) }); if (!r.ok) throw 0; field.blur(); f.reset(); done(); }
+  catch { tell("That didn't go through. Try again."); } f.classList.remove('busy'); }
+form.addEventListener('submit', e => { e.preventDefault(); join(form, tell, hooray); });
+sheet.addEventListener('submit', e => { e.preventDefault(); const f = e.target; join(f, m => { f.nextElementSibling.textContent = m; }, () => { closeSheet(); setTimeout(hooray, reduce ? 0 : 420); }); });
 
 /* the word in the middle of the sentence, and whoever it belongs to */
 const slots = [...document.querySelectorAll('.word')], WHO = [0, 4, 3, 2, 1]; let at = 0;
