@@ -487,9 +487,9 @@ function reach() { if (poked || paused || ptr.down || phone.matches(':hover') ||
   const go = () => { const t = (performance.now() - t0) / 1000; if (id !== poking || t > 2.5) return; const near = taps.some(at => t > at - .05 && t < at + .2), down = taps.some(at => t > at && t < at + .15), b = Math.floor(t * 5) % 3, press = down ? 1 : near ? .5 : 0, key = b + ' ' + press + dark; if (key !== was) { was = key; drawPoke(b, press); } requestAnimationFrame(go); }; go(); }
 const withdraw = () => { poking++; poke.getAnimations().forEach(a => a.effect.getComputedTiming().progress < .7 && poke.animate([{ opacity: getComputedStyle(poke).opacity }, { opacity: 0 }], 160).finished.then(() => a.cancel())); poke.style.opacity = 0; };
 toured = () => { poked = true; withdraw(); try { localStorage.toured = 1; } catch { /* private window */ } }; phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
-/* it keeps time with the film: once onboarding has played through, or partway in on a phone, then once every other time around */
+/* it keeps time with the film: right after the film has played through once, then every other time around */
 const CUE = 12.3; let seen = 0, turns = 0, idle = 0;
-function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .2) > (seen ? 45 : CUE)) { idle = 0; seen = 1; reach(); } return; } const now = film.currentTime, before = seen; seen = now || .01; if (small ? before < CUE && now >= CUE && now - before < 1 : before - now > 5) { if (turns++ % 2 === 0) setTimeout(reach, small ? 0 : 1100); } }
+function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .2) > (seen ? 45 : CUE)) { idle = 0; seen = 1; reach(); } return; } const now = film.currentTime, before = seen; seen = now || .01; if (before - now > 5 && turns++ % 2 === 0) setTimeout(reach, small ? 0 : 1100); }
 { const first = opened; opened = () => { first(); setInterval(cue, 200); }; }
 /* on a phone the page holds still at the top until everything has come in */
 { const hold = e => { if (e.cancelable && !e.target.closest('dialog')) e.preventDefault(); }, free = () => { root.classList.remove('held'); removeEventListener('touchmove', hold); }, last = opened;
