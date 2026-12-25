@@ -191,7 +191,7 @@ function open_(d) { const o = opening, c = o.star; o.t += d;
   /* then it floats up to the corner and turns into the logo; the name comes in, then the page */
   const u = (o.t - DRAW - LIFE - LOOK) / GLIDE; if (u <= 0) return; if (!o.from) o.from = [c.x, c.y - c.foot * c.s * (c.zoom - 1), c.zoom];
   const e = u >= 1 ? 1 : u < .5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3, m = mark.getBoundingClientRect(), z = Math.exp(mix(Math.log(o.from[2]), Math.log(MARK / c.s), e)); c.zoom = z; c.x = mix(o.from[0], m.left + m.width / 2, e); c.y = mix(o.from[1], m.top + scrollY + m.height / 2, e) - Math.sin(Math.PI * e) * V * .03 + c.foot * c.s * (z - 1); c.joy = 1;
-  const b = document.body.classList; if (u >= .86) b.add('named'); if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; } if (u >= 1.25) { opening = null; b.add('ready'); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 1050); } }
+  const b = document.body.classList; if (u >= .6) b.add('named'); if (u >= .75 && !b.contains('ready')) { b.add('ready'); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
 /* the star beside the name, drawn like everyone else */
 const mark = document.getElementById('mark'); let markBeat = '';
 function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
