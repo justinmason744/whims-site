@@ -492,7 +492,7 @@ function reach() { if (poked || paused || ptr.down || phone.matches(':hover') ||
 const withdraw = () => { poking++; poke.getAnimations().forEach(a => a.effect.getComputedTiming().progress < .7 && poke.animate([{ opacity: getComputedStyle(poke).opacity }, { opacity: 0 }], 160).finished.then(() => a.cancel())); poke.style.opacity = 0; };
 toured = () => { poked = true; withdraw(); }; phone.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') withdraw(); });
 /* it keeps time with the film: right after the film has played through once, then every other time around */
-const CUE = 12.3; let seen = 0, turns = 0, idle = 0;
+const CUE = 25; let seen = 0, turns = 0, idle = 0;
 function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .2) > (seen ? 45 : CUE)) { idle = 0; seen = 1; reach(); } return; } const now = film.currentTime, before = seen; seen = now || .01; if (before - now > 5 && turns++ % 2 === 0) setTimeout(reach, small ? 0 : 1100); }
 { const first = opened; opened = () => { first(); setInterval(cue, 200); }; }
 /* on a phone the page holds still at the top until everything has come in */
