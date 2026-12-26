@@ -503,7 +503,9 @@ function cue() { if (poked || reduce || film.paused) { if (!paused && (idle += .
 /* on a phone the page holds still at the top until everything has come in */
 { const hold = e => { if (e.cancelable && !e.target.closest('dialog')) e.preventDefault(); }, free = () => { root.classList.remove('held'); removeEventListener('touchmove', hold); }, last = opened;
   if (innerWidth < 720 && !reduce) { history.scrollRestoration = 'manual'; scrollTo(0, 0); root.classList.add('held'); addEventListener('touchmove', hold, { passive: false }); setTimeout(free, 9000); }
-  opened = () => { last(); free(); loaded = true; aim(); }; }
+  // nothing can be clicked, tabbed to or drawn on until it can be seen
+  const wake = () => { document.querySelectorAll('body > [inert]').forEach(e => { e.inert = false; }); loaded = true; };
+  opened = () => { last(); free(); wake(); aim(); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); } }; }
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
-phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) { settle(); still(); } if (!opening) setTimeout(() => opened(), 1050); requestAnimationFrame(frame); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); }
+phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) { settle(); still(); } if (!opening) setTimeout(() => opened(), 1050); requestAnimationFrame(frame); 
 })();
