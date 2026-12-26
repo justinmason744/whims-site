@@ -12,6 +12,7 @@ const chalk = () => dark ? '#eceef2' : INK;
 /* everything inside is drawn in this color, and this much thicker */
 function inColor(col, more, f) { const a = plain, b = wide; plain = col; wide = more; f(); plain = a; wide = b; }
 const PAL = {
+  faded: ['#7FA88A', '#A9CDB1', '#CFE6D3', '#EEF6EF'], grey: ['#9AA0A8', '#BEC3CA', '#DADDE2', '#F0F1F4'],
   bark: ['#7E5233', '#B98A60', '#D8AF86', '#EFD8BE'], moon: ['#D9A400', '#F3D34E', '#F9E88F', '#FFF8D2'], bubble: ['#1F4FE0', '#4F86FF', '#9DBBFF', '#D8E4FF'], heart: ['#D62E5C', '#FF5C7A', '#FF9EA6', '#FFD3CF'],
   star: ['#F0701E', '#FF9433', '#FFB84D', '#FFDF94'], gift: ['#7A3FD6', '#A574FF', '#D2B8FF', '#EDE3FF'],
   sun: ['#F08C00', '#FFB938', '#FFD978', '#FFF0C2'], mint: ['#0B7A6B', '#22B39C', '#7FDCC9', '#CFF3EA'],
@@ -86,6 +87,7 @@ const FACE = {
   shy(c, s, r, w) { dot(c, -s * .11, s * .02, s * .028, r); dot(c, s * .1, s * .025, s * .028, r); curve(c, -s * .045, s * .1, -s * .01, s * .125, s * .03, s * .095, r, w); blush(c, -s * .2, s * .08, s * .055); blush(c, s * .19, s * .08, s * .055); },
   wink(c, s, r, w) { dot(c, -s * .1, -s * .02, s * .036, r); curve(c, s * .055, -s * .02, s * .1, -s * .055, s * .145, -s * .02, r, w); mouth(c, [[-s * .12, s * .07], [s * .12, s * .04], [s * .04, s * .16], [-s * .05, s * .165]], r, w); },
   whistle(c, s, r, w) { dot(c, -s * .07, -s * .01, s * .032, r); dot(c, s * .12, -s * .02, s * .032, r); curve(c, s * .07, -s * .135, s * .12, -s * .14, s * .165, -s * .1, r, w * .8); pen(c, ring(10, a => [s * .05 + Math.cos(a) * s * .026, s * .11 + Math.sin(a) * s * .033]), r, w * .9, true); blush(c, -s * .15, s * .08, s * .045); curve(c, -s * .13, -s * .09, -s * .08, -s * .13, -s * .03, -s * .125, r, w * .8); },
+  asleep(c, s, r, w) { curve(c, -s * .16, 0, -s * .105, s * .03, -s * .05, 0, r, w); curve(c, s * .05, 0, s * .105, s * .03, s * .16, 0, r, w); pen(c, [[-s * .04, s * .12], [0, s * .115], [s * .045, s * .122]], r, w); },
   calm(c, s, r, w) { curve(c, -s * .145, -s * .01, -s * .1, s * .02, -s * .055, -s * .01, r, w); curve(c, s * .055, -s * .01, s * .1, s * .02, s * .145, -s * .01, r, w); curve(c, -s * .06, s * .09, 0, s * .13, s * .06, s * .09, r, w); },
   brave(c, s, r, w) { pen(c, [[-s * .16, -s * .085], [-s * .06, -s * .05]], r, w); pen(c, [[s * .16, -s * .085], [s * .06, -s * .05]], r, w); dot(c, -s * .1, 0, s * .032, r); dot(c, s * .1, 0, s * .032, r); curve(c, -s * .08, s * .09, 0, s * .13, s * .09, s * .075, r, w); },
   glad(c, s, r, w) { dot(c, -s * .1, 0, s * .036, r); dot(c, s * .1, 0, s * .033, r); curve(c, -s * .08, s * .07, 0, s * .16, s * .08, s * .07, r, w); blush(c, -s * .19, s * .07, s * .045); blush(c, s * .19, s * .07, s * .045); },
@@ -114,7 +116,7 @@ const POSE = {
 const DPR = Math.min(innerWidth * innerHeight > 1.7e6 ? 1.5 : 2, devicePixelRatio || 1); let made = 0;
 class Character {
   constructor(o) { Object.assign(this, { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, sq: 0, vsq: 0, joy: 0, born: 1, age: 0, alpha: 1, gx: 0, gy: 0, onGround: false, nextHop: 2 + Math.random() * 7 }, o);
-    this.id = ++made; this.pts = o.points || BODY[o.body](); this.seed = this.id * 13 + 5; const ys = this.pts.map(p => p[1]); this.top = Math.min(...ys); this.pose = POSE[o.body] || POSES[(this.id * 5) % POSES.length]; this.low = Math.max(...ys); const under = this.pts.filter(p => p[1] > this.low - .06); this.under = under.reduce((n, p) => n + p[0], 0) / under.length; this.foot = this.low + (this.pose.legs ? .13 : 0);
+    this.id = ++made; this.pts = o.points || BODY[o.body](); this.seed = this.id * 13 + 5; const ys = this.pts.map(p => p[1]); this.top = Math.min(...ys); this.pose = o.stance || POSE[o.body] || POSES[(this.id * 5) % POSES.length]; this.low = Math.max(...ys); const under = this.pts.filter(p => p[1] > this.low - .06); this.under = under.reduce((n, p) => n + p[0], 0) / under.length; this.foot = this.low + (this.pose.legs ? .13 : 0);
     this.at = fit(this.pts, o.body === 'gift' ? .1 : o.body === 'drop' ? .12 : o.points ? (this.top + this.low) / 2 - .02 : -.03); this.hand = fit(this.pts, Math.min(this.at.y + .1, this.low - .12)); this.build(); }
   get r() { return this.s * .4; }
   layer(draw) { const S = this.s * 1.9, c = can(S * DPR, S * DPR), x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, S / 2 * DPR, S / 2 * DPR); inColor(INK, 0, () => draw(x)); return c; }
@@ -386,17 +388,28 @@ function riseUp(el, by = '100%') { if (reduce) return; el.style.transition = 'no
 /* takes you to the email box, wherever the page is scrolled to */
 function toJoin() { form.classList.remove('here'); void form.offsetWidth; form.classList.add('here'); if (small) form.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); input.focus({ preventScroll: true }); }
 const sheet = document.getElementById('sheet'); let closeSheet = () => {};
-if (sheet) { const who = (body, pal, look, x, y, z, joy = 0) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0 }); q.x = x; q.y = y; return q; };
+if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const q = new Character({ body, pal, look, s: z, joy: joy ? 1 : 0, stance }); q.x = x; q.y = y; return q; };
   const box4 = (c, v, r, w) => v.slice(1).forEach((b, i) => pen(c, [v[i], [(v[i][0] + b[0]) / 2, (v[i][1] + b[1]) / 2], b], r, w));
+  const shape = (c, v, fill) => { c.beginPath(); v.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fillStyle = fill; c.fill(); }, page = () => dark ? '#1c1e23' : '#fafafb';
+  const KIND = who('heart', 'heart', 'glad', 116, 142, 124, 1), perch = q => [-1, 1].map(d => q.P.filter(p => p[0] * d > 0).reduce((a, b) => b[1] < a[1] ? b : a)).map(p => [p[0] + q.x, p[1] + q.y]);
+  /* painted on its own sheet, as the characters are, so its grain never cuts through what's under it */
+  const BLUE = KIND.layer(c => { c.scale(KIND.s * 1.9 / 236, KIND.s * 1.9 / 236); paint(c, [[-33, -46], [0, -48], [34, -45], [36, -22], [35, 1], [0, 3], [-31, 1], [-33, -22]], 'sky', 74, 4); });
   const ART = {
     crowd: [420, 100, [who('bubble', 'bubble', 'eager', 48, 56, 78, 1), who('ghost', 'mint', 'wink', 130, 46, 76), who('sun', 'sun', 'glad', 210, 54, 72, 1), who('heart', 'heart', 'shy', 290, 46, 78), who('flower', 'pink', 'glad', 372, 54, 76, 1)]],
     reachingOut: [345, 190, [who('drop', 'sky', 'calm', 46, 118, 70), who('flower', 'leaf', 'glad', 262, 100, 124, 1)], (c, r) => pen(c, Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [86 + a * 104, 104 - a * 10 + Math.sin(a * TAU * 1.5) * 13]; }), r, 3.2)],
-    thankYou: [200, 214, [who('cloud', 'gift', 'glad', 100, 82, 118)], null, (c, r) => { const L = [16, 104], F = [100, 150], R = [184, 104], bl = [16, 198], br = [184, 198]; c.beginPath(); [L, F, R, br, bl].forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fillStyle = dark ? '#1c1e23' : '#fafafb'; c.fill(); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [74, 138]], r, 3.4); box4(c, [br, [126, 138]], r, 3.4); }],
+    /* the flap is up behind him, and the front of the envelope hides everything below his middle */
+    thankYou: [230, 226, [who('cloud', 'gift', 'glad', 115, 126, 128, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], (c, r) => { const flap = [[22, 122], [115, 20], [208, 122]]; shape(c, [...flap, [115, 162]], dark ? '#262930' : '#eceef2'); box4(c, flap, r, 3.8); },
+      (c, r) => { const L = [22, 120], F = [115, 160], R = [208, 121], br = [207, 214], bl = [23, 215]; shape(c, [L, F, R, br, bl], page()); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [90, 148]], r, 3.2); box4(c, [br, [140, 148]], r, 3.2); }],
     strangers: [300, 226, [who('star', 'star', 'wink', 84, 158, 116), who('ghost', 'bubble', 'glad', 224, 156, 104)], (c, r) => { pen(c, [[24, 18], [80, 14], [132, 18], [138, 44], [132, 70], [104, 74], [92, 92], [82, 74], [26, 70], [18, 44]], r, 3.4, true); pen(c, [[42, 38], [78, 36], [112, 39]], r, 3); pen(c, [[42, 53], [66, 52], [88, 54]], r, 3); }],
-    kindActs: [230, 226, [who('heart', 'heart', 'glad', 116, 134, 124, 1)], (c, r) => { c.save(); c.translate(116, 62); paint(c, [[-34, -14], [34, -14], [32, 26], [-32, 26]], 'sky', 74, 4); c.restore(); c.save(); c.translate(0, 16); box4(c, [[84, 38], [84, 72], [148, 72], [148, 38]], r, 3.4); box4(c, [[79, 26], [153, 26], [153, 38], [79, 38], [79, 26]], r, 3.4); box4(c, [[116, 26], [116, 72]], r, 3); [-1, 1].forEach(d => pen(c, [[116, 26], [116 + d * 10, 11], [116 + d * 18, 17], [116, 26]], r, 3)); c.restore(); }],
-    variety: [320, 150, [who('bubble', 'leaf', 'glad', 76, 76, 108, 1), who('bubble', 'leaf', 'calm', 240, 92, 76)]],
+    /* the present leans the way his head does, so it rests on both sides of the heart */
+    kindActs: [230, 232, [KIND], null, (c, r) => { const [a, b] = perch(KIND), t = Math.atan2(b[1] - a[1], b[0] - a[0]); c.save(); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.rotate(t); c.translate(0, -4.5);
+      const box = [[-33, -34], [33, -34], [33, 0], [-33, 0]], lid = [[-39, -47], [39, -47], [39, -34], [-39, -34]], bow = d => [[0, -47], [d * 11, -63], [d * 19, -56], [0, -47]];
+      const lines = () => { box4(c, [box[0], box[3], box[2], box[1]], r, 3.6); box4(c, [...lid, lid[0]], r, 3.6); box4(c, [[0, -47], [0, 0]], r, 3); [-1, 1].forEach(d => pen(c, bow(d), r, 3)); };
+      if (dark) inColor('#f6f7f9', 6, lines); [box, lid].forEach(v => shape(c, v, dark ? '#f6f7f9' : page())); c.drawImage(BLUE, -118, -118, 236, 236); inColor(INK, 0, lines); c.restore(); }],
+    variety: [400, 176, [who('bubble', 'leaf', 'glad', 58, 116, 82, 1), who('bubble', 'faded', 'calm', 150, 124, 68, 0, { rest: [[1, 1.0, .14, .03], [-1, 2.1, .14, -.03]] }), who('bubble', 'grey', 'asleep', 228, 131, 58, 0, { rest: [[1, 1.1, .13, .03], [-1, 2.0, .13, -.03]] }), who('star', 'star', 'wink', 332, 82, 104, 1, { joy: [[1, -1.05, .24, .05], [-1, -2.1, .24, -.05]], face: 'laugh' })],
+      (c, r) => { [[241, 93, 8], [252, 76, 11]].forEach(([x, y, z]) => box4(c, [[x, y], [x + z, y], [x, y + z], [x + z, y + z]], r, 2.4)); [[306, 148, 300, 159], [333, 152, 333, 165], [360, 148, 366, 159]].forEach(([a, b, d, f]) => pen(c, [[a, b], [(a + d) / 2, (b + f) / 2], [d, f]], r, 3)); }],
     step1: [76, 76, [who('sun', 'sun', 'eager', 38, 38, 56)]], step2: [76, 76, [who('star', 'star', 'wink', 39, 38, 52)]], step3: [76, 76, [who('heart', 'heart', 'calm', 38, 34, 54)]],
-    bye: [130, 130, [who('flower', 'pink', 'glad', 65, 60, 98, 1)]] };
+    bye: [150, 138, [who('star', 'star', 'glad', 75, 66, 100, 1, POSE.flower)]] };
   const paper = sheet.querySelector('.paper'), text = sheet.querySelector('.text'), home = document.body.dataset.title || document.title; let arts = [], beat = 0, path = '';
   function dress() { arts = [...text.querySelectorAll('canvas.art')].map((el, n) => { const [w, h, cast2, under, over] = ART[el.dataset.art], K = Math.max(2, DPR), c = el.getContext('2d'); el.width = w * K; el.height = h * K; el.style.setProperty('--ar', w + '/' + h);
     return () => { const t = performance.now() / 1000, b = reduce ? 0 : Math.floor(t * 5) % 3; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, w, h); inColor(chalk(), 0, () => { if (under) under(c, rng(77 + n * 9 + b * 977)); cast2.forEach(q => q.draw(c, t)); if (over) over(c, rng(33 + n * 9 + b * 977)); }); }; }); arts.forEach(f => f()); }
