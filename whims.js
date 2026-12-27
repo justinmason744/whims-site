@@ -167,10 +167,10 @@ function size() { if (document.documentElement.classList.contains('reading')) re
   const drop = h - H; if (H && sm && small) cast.forEach(c => { if (c.onGround) c.y += drop; }); W = w; H = h; small = sm; front.width = W * DPR; front.height = H * DPR; front.style.height = small ? H + 'px' : ''; before = null; shown = -1; if (landFor !== W + 'x' + H) { landFor = W + 'x' + H; const el = document.getElementById('land'); if (el) el.replaceChildren(); land(); } }
 /* where the phone is right now, so the sun can land on it while it's still arriving */
 function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top + scrollY }; }
-const unit = () => small ? clamp(W * .115, 40, 52) : clamp(Math.min(W * .082, H * .135), 72, 128);
+const unit = () => small ? clamp(W * .115, 40, 52) : clamp(Math.min(W * .064, H * .106), 58, 100);
 const ground = () => H - (small ? 14 : 30);
 /* hills in the same loose line and off-register paint */
-function land() { const el = document.getElementById('land'); if (!el) return; const h = Math.round(small ? 76 : clamp(H * .21, 120, 260)), R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; el.style.height = h + 'px';
+function land() { const el = document.getElementById('land'); if (!el) return; const h = el.clientHeight, R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; 
   const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * ((small ? .34 : .62) + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
   const tufts = Array.from({ length: small ? 5 : 12 }, () => { const x = R0() * W; return [x, near(x) + 14 + R0() * h * .12]; });
   const hill = (c, f, a, b, seed) => { const e = rng(seed), p1 = e() * 6, p2 = e() * 6, pts = line(x => f(x) + (small ? 0 : 6) + (small ? 1 : 3) * Math.sin(x / 37 + p1) + (small ? 1 : 2) * Math.sin(x / 13 + p2), Math.round(W / 9)); c.beginPath(); c.moveTo(-30, h + 40); pts.forEach(q => c.lineTo(...q)); c.lineTo(W + 30, h + 40); c.closePath(); const g = c.createLinearGradient(0, h * .2, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.globalAlpha = .5; c.strokeStyle = a; c.lineWidth = 7; if (BLUR) c.filter = 'blur(3px)'; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...q)); c.stroke(); if (BLUR) c.filter = 'none'; c.globalAlpha = .07; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, W, h); c.restore(); };
@@ -216,9 +216,8 @@ function say(c, index = whim++) { saidSprite = null; talk = { c, w: TYPE.whims[i
 /* everyone waits in one line: whoever has been here longest leaves when someone new arrives */
 function makeRoom() { const here = cast.filter(c => !c.leaving), most = small ? 4 : 5; let over = here.length - most; here.slice(0, -1).forEach(c => { if (over > 0 && !c.held) { c.leaving = true; over--; } }); }
 /* whoever lives at the top stays there; the ones you drew come along */
-let gone = 0, painted = 0; const here = c => c.mine || !away();
 /* close counts: the nearest character within reach of the hand, not only the one right under it */
-const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast) { if (c.wait || c.leaving || !here(c)) continue; const d = Math.hypot(c.x - x, c.y - y) - c.r * 1.15; if (d < near) { near = d; best = c; } } return best; };
+const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast) { if (c.wait || c.leaving) continue; const d = Math.hypot(c.x - x, c.y - y) - c.r * 1.15; if (d < near) { near = d; best = c; } } return best; };
 
 /* a drawn line becomes a body */
 /* a faint pencil sketches a shape in the empty middle to show the page can be drawn on, until you draw one yourself: once the film has been playing a while, then only twice more */
@@ -255,7 +254,6 @@ addEventListener('touchstart', e => { const t = e.touches[0]; if (e.cancelable &
 
 /* ---------- motion ---------- */
 function step(d, t) {
-  gone = reduce ? +away() : clamp(gone + (away() ? d : -d) / .3);
   if (opening) open_(d); if (!settled) where();
   for (const c of cast) {
     if (c.still) continue;
@@ -278,7 +276,7 @@ function step(d, t) {
     if (!reduce && (c.nextHop -= d) < 0) { c.nextHop = 4 + Math.random() * 9; if (floodTo) { c.nextHop = .4 + Math.random() * .5; c.hop(170 + Math.random() * 190); } else if (c.onGround) sway(c); }
   }
   /* solid to each other: anyone overlapping is moved straight apart, a few times over so a crowd settles too */
-  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < cast.length; i++) for (let k = i + 1; k < cast.length; k++) { const a = cast[i], b = cast[k]; if (a.wait || b.wait || !here(a) || !here(b) || a.leaving || b.leaving || Math.abs(a.y - b.y) > (a.r + b.r) * 1.15) continue;
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < cast.length; i++) for (let k = i + 1; k < cast.length; k++) { const a = cast[i], b = cast[k]; if (a.wait || b.wait || a.leaving || b.leaving || Math.abs(a.y - b.y) > (a.r + b.r) * 1.15) continue;
     const dx = b.x - a.x || .1, gap = (a.r + b.r) * 1.42 - Math.abs(dx); if (gap <= 0) continue; const way = Math.sign(dx), wall = a.s * .6, fixA = a.held || a.x <= wall + 1 && way > 0, fixB = b.held || b.x >= W - b.s * .6 - 1 && way > 0, move = Math.min(gap, 900 * d) * way; a.x -= fixA ? 0 : fixB ? move : move / 2; b.x += fixB ? 0 : fixA ? move : move / 2;
     const push = (a.vx - b.vx) * way; if (push > 0) { const m = (a.vx + b.vx) / 2; if (!a.held) a.vx = m; if (!b.held) b.vx = m; } }
   cast = cast.filter(c => c.alpha > 0 && c.y < H + 400); fade = fade.filter(f => (f.a -= d * 2) > 0);
@@ -331,7 +329,7 @@ function pose(t) { const down = kind !== 'point' || t > lifted + .06 ? 0 : t < p
 
 /* ---------- one frame: nothing is drawn unless something moved, and then only where it was and where it is ---------- */
 let last = 0;
-const moving = c => gone !== painted || c.wait > 0 || c.alpha < 1 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
+const moving = c => c.wait > 0 || c.alpha < 1 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
 const around = (p, m) => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of p) { l = Math.min(l, q[0]); r = Math.max(r, q[0]); t = Math.min(t, q[1]); b = Math.max(b, q[1]); } return [l - m, t - m, r - l + m * 2, b - t + m * 2]; };
 function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
@@ -340,8 +338,8 @@ function frame(ms) {
   const wet = flood > 0; if (wet || stage.dataset.wet) { ctx.setTransform(.5, 0, 0, .5, 0, 0); ctx.clearRect(0, 0, W, H); if (wet) wash(ctx, flood, t); stage.dataset.wet = wet ? '1' : ''; stage.style.display = wet ? 'block' : 'none'; }
   const busy = opening || !settled || stroke || demo || fade.length || held || (talk && (talk.t < .3 || talk.t > (talk.life || 4.2) - .3)) || !talk !== !saidShown || cast.some(moving); if (!busy && beat === shown) return; drew++; shown = beat; saidShown = talk;
   fx.setTransform(DPR, 0, 0, DPR, 0, 0); if (before) before.forEach(q => fx.clearRect(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4)); else fx.clearRect(0, 0, W, H); const now = [];
-  for (const c of cast) if (!c.wait) { const q = c.s * (c.onGround && !c.held && Math.abs(c.rot) < .1 ? 1.16 : 1.75) * Math.max(1, c.zoom || 1), up = c.s * (Math.max(1, c.zoom || 1) - 1); now.push([c.x - q, c.y - q - up, q * 2, q * 2 + up]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha * (c.mine ? 1 : 1 - gone)})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
-  for (const c of cast) if (!c.wait) { const a = c.alpha; if (!c.mine) c.alpha *= 1 - gone; if (c.alpha > .01) c.draw(fx, t); c.alpha = a; } painted = gone;
+  for (const c of cast) if (!c.wait) { const q = c.s * (c.onGround && !c.held && Math.abs(c.rot) < .1 ? 1.16 : 1.75) * Math.max(1, c.zoom || 1), up = c.s * (Math.max(1, c.zoom || 1) - 1); now.push([c.x - q, c.y - q - up, q * 2, q * 2 + up]); if (c.onGround && !c.held) { fx.fillStyle = `rgba(21,22,26,${.05 * c.alpha})`; fx.beginPath(); fx.ellipse(c.x, c.y + c.foot * c.s + 2, c.s * .34, 4, 0, 0, 7); fx.fill(); } }
+  for (const c of cast) if (!c.wait) { if (c.alpha > .01) c.draw(fx, t); }
   if (opening) openingInk(now);
   const inkLine = (p, a, col = chalk()) => { if (p.length < 2) return; now.push(around(p, 14)); const q = p.length > 5 ? p.filter((_, i) => i % 2 === 0 || i === p.length - 1) : p, draw = c => pen(c, q, rng(41 + (beat % 3) * 17), 4.2, false, col); if (a >= 1) return draw(fx);
     /* a line is many short pieces, so it's drawn whole and then faded, or every overlap would show as a dot */
@@ -559,7 +557,7 @@ stages.forEach(s => s.el.parentElement.addEventListener('click', () => { const q
 
 /* ---------- moving between sections ---------- */
 const sts = [...how.querySelectorAll('.st')], clips = [...phone.querySelectorAll('.clip')], reached = () => { const n = !!at_; cta.inert = !n || small; document.body.classList.toggle('away', n && !small); };
-function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; copy.inert = !!n; hint.inert = !!n; bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
+function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; copy.inert = !!n; hint.inert = n === 4; hint.setAttribute('aria-label', n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
   clips.forEach((c, i) => { const on = i === n - 1; c.classList.toggle('on', on); if (on) playIn(c, true); else setTimeout(() => at_ === i + 1 || stopIn(c), 450); if (i === n) ready2(seen2(c)); });
   if (n) film.pause(); else if (!reduce && !paused) playFilm().catch(() => {}); phone.setAttribute('aria-label', n === 4 ? 'Back to the start' : 'Next step'); if (talk && !talk.c.mine) talk = null; demo = null; document.getElementById('said').textContent = n ? bits[n - 1].querySelector('h2').getAttribute('aria-label') : ''; reached(); aim(); }
 const jump = n => show(clamp(n, 0, 4));

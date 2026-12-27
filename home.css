@@ -10,9 +10,9 @@
   --round-line:2px;--round-control:12px;--round-card:16px;--round-sheet:28px;--round-full:99px;
   --quick:.2s;--soon:.3s;--calm:.5s;--arrive:.7s;
   --glide:cubic-bezier(.2,.9,.3,1);--spring:cubic-bezier(.3,1.5,.5,1);--leave:cubic-bezier(.4,0,.7,.4);
-  --target:44px;--header:92px;
+  --target:44px;--header:92px;--hills:clamp(92px,15vh,186px);
 }
-@media(max-width:719px){:root{--type-lead:min(5.9vw,25px);--type-word:min(15.4vw,66px);--type-step:26px;--type-name:18px;--round-sheet:26px}}
+@media(max-width:719px){:root{--type-lead:min(5.9vw,25px);--type-word:min(15.4vw,66px);--type-step:26px;--type-name:18px;--round-sheet:26px;--hills:76px}}
 
 /* ---------- colors and the one margin everything lines up on. Wide screens keep the page together in the middle. ---------- */
 :root{
@@ -142,7 +142,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 .r1{right:calc(var(--w)*-.007);top:26%;height:11%;transform:scaleX(-1)}
 
 /* ---------- the ground: three drawings of the same hills, one after another, so its line moves like everyone's ---------- */
-#land{position:fixed;inset:auto 0 0;pointer-events:none;z-index:0;opacity:0;transform:translateY(24px);transition:opacity var(--arrive),transform var(--arrive) var(--glide)}
+#land{position:fixed;inset:auto 0 0;height:var(--hills);pointer-events:none;z-index:0;opacity:0;transform:translateY(24px);transition:opacity var(--arrive),transform var(--arrive) var(--glide)}
 .ready #land{opacity:1;transform:none}
 #land div{position:absolute;inset:0;opacity:0;transition:opacity var(--calm)}
 [data-theme=light] #land .l,[data-theme=dark] #land .d{opacity:1}
@@ -321,8 +321,10 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   main{z-index:1}
   #copy{transition:opacity var(--soon),transform var(--calm) var(--glide)}
   /* in the middle, just above the hills, so it reads as "keep going" */
-  #hint{position:absolute;left:50%;bottom:calc(clamp(120px,21vh,260px)*.86);transform:translateX(-50%);display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--type-body);color:var(--quiet);opacity:0;transition:opacity var(--soon),color var(--quick);z-index:4}
-  .ready #hint{opacity:1;transition-delay:.5s,0s}body:not([data-step="0"]) #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
+  #hint{position:absolute;left:50%;bottom:calc(var(--hills)*.92);transform:translateX(-50%);display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--type-body);color:var(--quiet);opacity:0;transition:opacity var(--soon),color var(--quick);z-index:4}
+  .ready #hint{opacity:1;transition-delay:.5s,0s}body[data-step="4"] #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
+  /* past the first page only the arrow is left, faint, for as long as there's more below */
+  #hint span,#hint .chev{transition:opacity var(--soon)}#hint .chev{opacity:.6}body:not([data-step="0"]) #hint span{opacity:0}
   .settled #hint .chev{animation:nod 2.6s ease-in-out infinite}@keyframes nod{0%,55%,100%{transform:none}72%{transform:translateY(5px)}}
   .bit{position:absolute;left:var(--edge);top:47.6vh;display:grid;justify-items:start;opacity:0;pointer-events:none;transform:translateY(calc(-50% + 44px));transition:opacity var(--quick),transform var(--calm) var(--glide)}
   .bit.past{transform:translateY(calc(-50% - 44px))}
