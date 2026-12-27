@@ -2,11 +2,25 @@
 @font-face{font-family:Allo;src:url(/fonts/allo-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Allo;src:url(/fonts/allo-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
 
+/* ---------- the design system: every size, corner, shadow, speed and color comes from here. check.py stops the build on any other. ---------- */
+:root{
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:32px;--space-8:44px;--space-9:56px;--space-10:72px;
+  --type-caption:14px;--type-body:16px;--type-large:18px;--type-name:21px;--type-subhead:clamp(20px,2.2vw,24px);--type-heading:clamp(26px,3vw,32px);--type-title:clamp(32px,4vw,46px);
+  --type-lead:clamp(20px,min(2.05vw,3.3vh),44px);--type-word:clamp(46px,min(5.6vw,9vh),88px);--type-step:clamp(30px,min(2.9vw,4.7vh),52px);
+  --round-line:2px;--round-control:12px;--round-card:16px;--round-sheet:28px;--round-full:99px;
+  --quick:.2s;--soon:.3s;--calm:.5s;--arrive:.7s;
+  --glide:cubic-bezier(.2,.9,.3,1);--spring:cubic-bezier(.3,1.5,.5,1);--leave:cubic-bezier(.4,0,.7,.4);
+  --target:44px;--header:92px;
+}
+@media(max-width:719px){:root{--type-lead:min(5.9vw,25px);--type-word:min(15.4vw,66px);--type-step:26px;--type-name:18px;--round-sheet:26px}}
+
 /* ---------- colors and the one margin everything lines up on. Wide screens keep the page together in the middle. ---------- */
 :root{
   color-scheme:light;
   --ink:#15161a;--quiet:#6a6d76;--faint:#8b8e97;--body:#55585f;--wrong:#c4304f;
   --ground:#f8f9fa;--on:#fff;--field:#fff;--sheet:#fbfbfc;--soft:#eff0f3;--softer:#e6e8ec;--rule:#c3c6cd;--dot:#d3d6dc;--veil:rgba(226,229,235,.82);--grass:#daefd4;
+  --ring:#8fa8ff;--mark:#ffe08a;--paint:#ffd98a;--case:#07080a;--frame-1:#3b3d42;--frame-2:#8d9097;--frame-3:#1b1c1f;--key-1:#5d6067;--key-2:#9a9da4;--night:#15161a;--night-soft:#3c3f47;--haze:rgba(255,255,255,.34);
+  --shadow-phone:0 14px 34px rgba(21,22,26,.08);--shadow-sheet:0 -10px 50px rgba(21,22,26,.1);--shadow-call:0 18px 50px rgba(21,22,26,.2);--glow:none;
   --lift:0 0 0 1px rgba(21,22,26,.055),0 1px 2px rgba(21,22,26,.035),0 5px 10px -4px rgba(21,22,26,.05),0 16px 26px -16px rgba(48,58,96,.16);
   --edge:max(40px,calc((100vw - max(1360px,133vh))/2));--in:calc(100vw - 2*var(--edge));
 }
@@ -14,6 +28,7 @@
   color-scheme:dark;
   --ink:#f3f4f7;--quiet:#9da1ab;--body:#b4b8c1;--wrong:#ff8fa3;
   --ground:#101115;--on:#15161a;--field:#212329;--sheet:#1a1c21;--soft:#2a2d33;--softer:#343740;--rule:#4a4e58;--dot:#40444d;--veil:rgba(8,9,11,.8);--grass:#1b2d22;
+  --mark:#c79a35;--frame-1:#4b4e55;--shadow-phone:0 0 transparent;--glow:drop-shadow(0 0 1px rgba(255,255,255,.75));
   --lift:0 0 0 1px rgba(255,255,255,.075),0 12px 24px -14px rgba(0,0,0,.7);
 }
 
@@ -22,7 +37,7 @@
 html:has(dialog[open]){background-color:var(--sheet);overflow:hidden;scrollbar-width:none}
 html:has(dialog[open])::-webkit-scrollbar{display:none}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{color:var(--ink);background:var(--ground);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;transition:background-color .5s,color .5s}
+body{color:var(--ink);background:var(--ground);font:var(--type-body)/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;transition:background-color var(--calm),color var(--calm)}
 button{border:0;padding:0;background:none;color:inherit;font:inherit}
 video{display:block;width:100%;height:100%;object-fit:cover}
 /* words are outlines, set in Allo */
@@ -30,8 +45,8 @@ video{display:block;width:100%;height:100%;object-fit:cover}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* the ring is for people using a keyboard, never for a tap */
 :focus{outline:none}
-[data-keys] :is(button,a):focus-visible{outline:3px solid #8fa8ff;outline-offset:3px;border-radius:12px}
-[data-keys] #phone:focus-visible{outline:3px solid #8fa8ff;outline-offset:3px}
+[data-keys] :is(button,a):focus-visible{outline:3px solid var(--ring);outline-offset:3px;border-radius:var(--round-control)}
+[data-keys] #phone:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
 @keyframes fadein{from{opacity:0}}
 
 /* ---------- the drawing layers and the hand-drawn cursor ---------- */
@@ -39,35 +54,34 @@ video{display:block;width:100%;height:100%;object-fit:cover}
 #stage{z-index:0}
 #front{z-index:3}
 #cursor{display:none;position:fixed;left:0;top:0;width:110px;height:110px;pointer-events:none;z-index:9;will-change:transform}
-[data-theme=dark] #cursor{filter:drop-shadow(0 0 1px rgba(255,255,255,.75))}
+#cursor{filter:var(--glow)}
 @media(max-width:719px),(hover:none){#cursor{display:none!important}}
-#poke{position:absolute;transform-origin:50px 42px;left:calc(57% - 50px);top:calc(16% - 42px);width:132px;height:132px;opacity:0;pointer-events:none;z-index:3}
 @media(pointer:fine) and (min-width:720px){body,a,button,dialog,#phone,#sheet,#sheet :not(input){cursor:none}input{cursor:text}}
 
 /* ---------- top row: name, coming soon, about, sun and moon ---------- */
 #top{display:none}
-#brand{position:fixed;left:var(--edge);top:16px;display:flex;align-items:center;color:inherit;font-size:21px;z-index:4}
-#brand span{opacity:0;transition:opacity .5s}
+#brand{position:fixed;left:var(--edge);top:16px;display:flex;align-items:center;color:inherit;font-size:var(--type-name);z-index:4}
+#brand span{opacity:0;transition:opacity var(--calm)}
 .named #brand span{opacity:1}
 #mark{display:block;width:64px;height:64px;margin:-15px -10px -15px -13px;opacity:0}
 .landed #mark{opacity:1}
-#soon{position:fixed;left:calc(var(--edge) + 134px);top:18px;height:30px;padding:0 13px;display:grid;place-items:center;border-radius:15px;font-size:13.5px;background:color-mix(in srgb,var(--field) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:var(--lift);z-index:4;opacity:0;transition:opacity .7s .4s,background-color .5s,box-shadow .5s;pointer-events:none}
-#more{position:fixed;right:calc(var(--edge) + 46px);top:11px;height:44px;padding:0 12px;display:grid;grid-auto-flow:column;gap:6px;place-items:center;font-size:16px;color:var(--ink);z-index:5;opacity:0;transition:opacity .7s .3s}
-.chev{transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+#soon{position:fixed;left:calc(var(--edge) + 134px);top:18px;height:30px;padding:0 var(--space-3);display:grid;place-items:center;border-radius:var(--round-full);font-size:var(--type-caption);background:color-mix(in srgb,var(--field) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:var(--lift);z-index:4;opacity:0;transition:opacity var(--arrive) .4s,background-color var(--calm),box-shadow var(--calm);pointer-events:none}
+#more{position:fixed;right:calc(var(--edge) + 46px);top:11px;height:44px;padding:0 var(--space-3);display:grid;grid-auto-flow:column;gap:var(--space-2);place-items:center;font-size:var(--type-body);color:var(--ink);z-index:5;opacity:0;transition:opacity var(--arrive) .3s}
+.chev{transition:transform var(--quick) var(--glide)}
 #more[aria-expanded=true]>.chev{transform:rotate(180deg)}
 /* its doors swing outside the button, so the drawing is larger than what you tap */
-#sky{position:fixed;right:calc(var(--edge) - 7px);top:11px;width:52px;height:44px;z-index:5;opacity:0;transition:opacity .7s .55s}
+#sky{position:fixed;right:calc(var(--edge) - 7px);top:11px;width:52px;height:44px;z-index:5;opacity:0;transition:opacity var(--arrive) .55s}
 #sky canvas{position:absolute;left:50%;top:50%;width:104px;height:128px;margin:-58px 0 0 -52px;pointer-events:none}
 .ready :is(#soon,#more,#sky){opacity:1}
 #more,#sky,footer a{touch-action:manipulation}
 
 /* the menu: each row is one target, edge to edge */
-footer{position:fixed;right:calc(var(--edge) + 38px);top:58px;display:flex;flex-direction:column;min-width:210px;overflow:hidden;background:var(--field);border-radius:16px;box-shadow:var(--lift);font-size:15.5px;color:var(--ink);visibility:hidden;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:100% 0;transition:opacity .2s,transform .22s cubic-bezier(.2,.8,.3,1),visibility 0s .22s;z-index:6}
+footer{position:fixed;right:calc(var(--edge) + 38px);top:58px;display:flex;flex-direction:column;min-width:210px;overflow:hidden;background:var(--field);border-radius:var(--round-card);box-shadow:var(--lift);font-size:var(--type-body);color:var(--ink);visibility:hidden;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:100% 0;transition:opacity var(--quick),transform var(--quick) var(--glide),visibility 0s .22s;z-index:6}
 footer.open{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-footer a{display:flex;align-items:center;min-height:44px;padding:0 22px;color:inherit}
+footer a{display:flex;align-items:center;min-height:44px;padding:0 var(--space-6);color:inherit}
 footer a>*{pointer-events:none}
-footer a:first-child{padding-top:6px}
-footer a:last-child{padding-bottom:6px}
+footer a:first-child{padding-top:var(--space-2)}
+footer a:last-child{padding-bottom:var(--space-2)}
 footer a:active{background:var(--soft)}
 /* covers the page while the menu is open, so a tap outside only closes it */
 #shade{position:fixed;inset:0;z-index:4;display:none}
@@ -76,53 +90,51 @@ footer a:active{background:var(--soft)}
 /* ---------- the sentence and the email box ---------- */
 main{position:fixed;inset:0;height:100dvh}
 #copy,#thanks{position:absolute;left:var(--edge);top:51vh;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start}
-#copy{z-index:0;transition:opacity .45s}
-h1{display:grid;justify-items:start;font-size:clamp(20px,min(2.05vw,3.3vh),44px);opacity:0;transition:opacity .7s,background-color .5s}
+#copy{z-index:0;transition:opacity var(--calm)}
+h1{display:grid;justify-items:start;font-size:var(--type-lead);opacity:0;transition:opacity var(--arrive),background-color var(--calm)}
 h1 .quiet{color:var(--faint)}
 /* every word sits in the same slot, so the sentence around it never moves */
-.slot{display:grid;justify-items:start;font-size:clamp(46px,min(5.6vw,9vh),88px);margin:-.05em 0 -.16em}
+.slot{display:grid;justify-items:start;font-size:var(--type-word);margin:-.05em 0 -.16em}
 .slot+*{margin-top:.42em}
-.word{grid-area:1/1;opacity:0;transform:translateY(.09em);transition:opacity .4s,transform .5s cubic-bezier(.2,.9,.3,1)}
+.word{grid-area:1/1;opacity:0;transform:translateY(.09em);transition:opacity var(--soon),transform var(--calm) var(--glide)}
 .word.on{opacity:1;transform:none;transition-delay:.18s}
-form{display:flex;align-items:center;gap:6px;margin-top:clamp(14px,2.8vh,30px);padding:6px;border-radius:18px;background:var(--field);box-shadow:var(--lift);position:relative;z-index:4;opacity:0;transition:opacity .7s,background-color .5s,box-shadow .5s}
+form{display:flex;align-items:center;gap:var(--space-2);margin-top:clamp(var(--space-4),2.8vh,var(--space-7));padding:var(--space-2);border-radius:var(--round-card);background:var(--field);box-shadow:var(--lift);position:relative;z-index:4;opacity:0;transition:opacity var(--arrive),background-color var(--calm),box-shadow var(--calm)}
 .ready h1{opacity:1;transition-delay:.05s,0s}
 .ready form{opacity:1;transition-delay:.15s,0s,0s}
-input[type=email]{width:220px;border:0;outline:0;background:none;padding:0 14px;height:46px;font:inherit;font-size:16px;color:inherit;-webkit-user-select:text;user-select:text}
+input[type=email]{width:220px;border:0;outline:0;background:none;padding:0 var(--space-4);height:46px;font:inherit;font-size:var(--type-body);color:inherit;-webkit-user-select:text;user-select:text}
 input::placeholder{color:var(--faint)}
-form button,.next{height:46px;padding:0 20px;border-radius:13px;background:var(--ink);color:var(--on);font-size:16px;display:grid;place-items:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s,background-color .5s,color .5s}
+form button,.next{height:46px;padding:0 var(--space-5);border-radius:var(--round-control);background:var(--ink);color:var(--on);font-size:var(--type-body);display:grid;place-items:center;transition:transform var(--quick) var(--spring),opacity var(--quick),background-color var(--calm),color var(--calm)}
 form button:active,.next:active{transform:scale(.96)}
 .busy button{opacity:.5}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.under{height:22px;margin-top:14px;font-size:15px}
+.under{height:22px;margin-top:var(--space-4);font-size:var(--type-body)}
 #note,.list+.note{color:var(--wrong)}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-7px)}60%{transform:translateX(5px)}}
 form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
-@keyframes here{35%{transform:scale(1.045);box-shadow:0 18px 50px rgba(21,22,26,.2)}}
+@keyframes here{35%{transform:scale(1.045);box-shadow:var(--shadow-call)}}
 
 /* once someone joins, the page fills with paint and says so in dark ink, whatever the theme */
-#thanks{gap:14px;z-index:3;opacity:0;transition:opacity .5s;pointer-events:none}
-#thanks .big{font-size:clamp(46px,min(5.4vw,8.8vh),88px)}
-#thanks .small{font-size:clamp(19px,min(1.8vw,3vh),32px)}
-#thanks .line{width:min(24vw,340px);margin:-6px 0 8px;overflow:visible}
-#thanks .line path{fill:none;stroke:#15161a;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#thanks{gap:var(--space-4);z-index:3;opacity:0;transition:opacity var(--calm);pointer-events:none}
+#thanks .big{font-size:var(--type-word)}
+#thanks .small{font-size:var(--type-lead)}
+#thanks .line{width:min(24vw,340px);margin:-6px 0 var(--space-2);overflow:visible}
+#thanks .line path{fill:none;stroke:var(--night);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .joined #thanks{opacity:1;transition-delay:.7s}
-.joined #thanks .line path{stroke-dashoffset:0;transition:stroke-dashoffset .7s 1.2s cubic-bezier(.4,0,.3,1)}
+.joined #thanks .line path{stroke-dashoffset:0;transition:stroke-dashoffset var(--arrive) 1.2s var(--glide)}
 .joined :is(#copy,#copy form,.under){pointer-events:none}
-[data-theme=dark] .joined :is(#thanks,#brand,#more,#soon){color:#15161a;--ink:#15161a;--quiet:#3c3f47}
-[data-theme=dark] .joined #soon{background:rgba(255,255,255,.34);box-shadow:none}
+[data-theme=dark] .joined :is(#thanks,#brand,#more,#soon){color:var(--night);--ink:var(--night);--quiet:var(--night-soft)}
+[data-theme=dark] .joined #soon{background:var(--haze);box-shadow:none}
 
 /* ---------- the phone ---------- */
-#phone,.mini{width:var(--w);aspect-ratio:434/906;border-radius:calc(var(--w)*.172);padding:calc(var(--w)*.031);background:#07080a}
-#phone{--w:min(32.5vh,26vw,520px);position:absolute;left:calc(var(--edge) + var(--in)*.79);top:calc(47.6vh - var(--w)*1.044);margin-left:calc(var(--w)/-2);box-shadow:inset 0 0 0 calc(var(--w)*.0045) #3b3d42,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f,0 14px 34px rgba(21,22,26,.08);z-index:2;opacity:0;pointer-events:none;transition:opacity .7s .15s}
+#phone{width:var(--w);aspect-ratio:434/906;border-radius:calc(var(--w)*.172);padding:calc(var(--w)*.031);background:var(--case)}
+#phone{--w:min(32.5vh,26vw,520px);position:absolute;left:calc(var(--edge) + var(--in)*.79);top:calc(47.6vh - var(--w)*1.044);margin-left:calc(var(--w)/-2);box-shadow:inset 0 0 0 calc(var(--w)*.0045) var(--frame-1),inset 0 0 0 calc(var(--w)*.011) var(--frame-2),inset 0 0 0 calc(var(--w)*.0145) var(--frame-3),var(--shadow-phone);z-index:2;opacity:0;pointer-events:none;transition:opacity var(--arrive) .15s}
 .ready #phone{opacity:1;pointer-events:auto}
-.screen{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.142);overflow:hidden;background:#f8f9fa;transition:background-color .5s}
-#phone video{position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.screen{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.142);overflow:hidden;background:var(--ground);transition:background-color var(--calm)}
+#phone video{position:absolute;inset:0;opacity:0;transition:opacity var(--calm)}
 #phone video.on{opacity:1}
 #phone .stand{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-[data-theme=dark] .screen{background:#101114}
-[data-theme=dark] :is(#phone,.mini){box-shadow:inset 0 0 0 calc(var(--w)*.0045) #4b4e55,inset 0 0 0 calc(var(--w)*.011) #8d9097,inset 0 0 0 calc(var(--w)*.0145) #1b1c1f}
-.b{position:absolute;width:calc(var(--w)*.0085);background:linear-gradient(90deg,#5d6067,#9a9da4);border-radius:2px 0 0 2px}
+.b{position:absolute;width:calc(var(--w)*.0085);background:linear-gradient(90deg,var(--key-1),var(--key-2));border-radius:var(--round-line) 0 0 var(--round-line)}
 .l1,.l2,.l3{left:calc(var(--w)*-.007)}
 .l1{top:17%;height:3.6%}
 .l2{top:23.4%;height:6.8%}
@@ -130,9 +142,9 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 .r1{right:calc(var(--w)*-.007);top:26%;height:11%;transform:scaleX(-1)}
 
 /* ---------- the ground: three drawings of the same hills, one after another, so its line moves like everyone's ---------- */
-#land{position:fixed;inset:auto 0 0;pointer-events:none;z-index:0;opacity:0;transform:translateY(24px);transition:opacity .8s,transform 1s cubic-bezier(.2,.9,.3,1)}
+#land{position:fixed;inset:auto 0 0;pointer-events:none;z-index:0;opacity:0;transform:translateY(24px);transition:opacity var(--arrive),transform var(--arrive) var(--glide)}
 .ready #land{opacity:1;transform:none}
-#land div{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+#land div{position:absolute;inset:0;opacity:0;transition:opacity var(--calm)}
 [data-theme=light] #land .l,[data-theme=dark] #land .d{opacity:1}
 #land canvas{position:absolute;left:0;bottom:0;width:100%;visibility:hidden}
 #land canvas:first-child{visibility:visible}
@@ -143,88 +155,70 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   #land canvas:nth-child(3){animation-delay:.4s}
 }
 
-/* ---------- both sheets ---------- */
-#tour,#sheet{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:none;color:var(--ink);overflow:clip}
-#tour[open],#sheet[open]{display:grid;place-items:center}
+/* ---------- the sheet ---------- */
+#sheet{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:none;color:var(--ink);overflow:clip}
+#sheet[open]{display:grid;place-items:center}
 #sheet[open]{place-items:end center}
-#tour::backdrop,#sheet::backdrop{background:var(--veil)}
-#tour[open]::backdrop,#sheet[open]::backdrop{animation:fadein .3s;transition:opacity .3s}
-#tour.down::backdrop,#sheet.down::backdrop{opacity:0}
+#sheet::backdrop{background:var(--veil)}
+#sheet[open]::backdrop{animation:fadein .3s;transition:opacity var(--soon)}
+#sheet.down::backdrop{opacity:0}
 .x{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);z-index:2}
 
-/* ---------- the walkthrough ---------- */
-.card{position:relative;display:flex;align-items:center;gap:clamp(36px,6vw,84px);width:min(920px,92vw);height:min(660px,88vh);padding:0 clamp(32px,6vw,84px);background:var(--sheet);border-radius:28px;box-shadow:0 30px 80px rgba(21,22,26,.14);overflow:hidden;animation:rise .5s cubic-bezier(.2,1,.3,1);transition:background-color .5s,color .5s}
-@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.97)}}
-.mini{--w:min(37vh,270px);flex:none;box-shadow:inset 0 0 0 calc(var(--w)*.0045) #3b3d42,inset 0 0 0 calc(var(--w)*.011) #8d9097,0 18px 44px rgba(21,22,26,.14)}
-.scene{position:absolute;inset:0;opacity:0;transition:opacity .4s}
-.scene.on{opacity:1}
-.side{flex:1;display:flex;flex-direction:column;gap:clamp(24px,5vh,44px)}
-.steps{display:grid}
-.step{grid-area:1/1;align-self:end;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .3s,transform .4s,visibility 0s .3s}
-.step.on{opacity:1;visibility:visible;transform:none;transition-delay:.12s,.12s,0s}
-.step .big{font-size:clamp(28px,min(3.4vw,5.4vh),42px)}
-.step canvas{width:104px;height:104px;margin:0 0 10px -14px;display:block}
-.row{display:flex;align-items:center;justify-content:space-between}
-.dots{display:flex;gap:8px}
-.dots i{width:7px;height:7px;border-radius:9px;background:var(--dot);transition:width .35s cubic-bezier(.3,1,.4,1),background .3s}
-.dots i.on{width:22px;background:var(--ink)}
+/* ---------- the dark button ---------- */
 .next{min-width:96px}
-.next [data-type=cta],.last .next [data-type=next]{display:none}
-.last .next [data-type=cta]{display:block}
 
 /* ---------- reading: About, FAQ, privacy, terms ---------- */
-.paper{position:relative;width:min(720px,100vw - 48px);height:calc(100dvh - 84px);scrollbar-width:none;box-shadow:0 -10px 50px rgba(21,22,26,.1);background:var(--sheet);border-radius:28px 28px 0 0;overflow-y:auto;overscroll-behavior:contain;outline:0;touch-action:pan-y;-webkit-user-select:text;user-select:text;transition:transform .3s cubic-bezier(.4,0,.7,.4),background-color .5s}
+.paper{position:relative;width:min(720px,100vw - 48px);height:calc(100dvh - 84px);scrollbar-width:none;box-shadow:var(--shadow-sheet);background:var(--sheet);border-radius:var(--round-sheet) var(--round-sheet) 0 0;overflow-y:auto;overscroll-behavior:contain;outline:0;touch-action:pan-y;-webkit-user-select:text;user-select:text;transition:transform var(--soon) var(--leave),background-color var(--calm)}
 .paper::-webkit-scrollbar{display:none}
 .down .paper{transform:translateY(100%)!important}
-.paper>.x{position:sticky;float:right;top:20px;right:auto;margin:20px 20px 0 0}
+.paper>.x{position:sticky;float:right;top:20px;right:auto;margin:var(--space-5) var(--space-5) 0 0}
 /* a slim scroll bar you can also drag */
 .rail{position:sticky;top:0;height:0;z-index:3}
 .bar{position:absolute;right:3px;top:0;width:16px;touch-action:none}
-.bar::after{content:'';position:absolute;right:4px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--ink);opacity:.16;transition:opacity .25s,width .2s}
+.bar::after{content:'';position:absolute;right:4px;top:0;bottom:0;width:4px;border-radius:var(--round-line);background:var(--ink);opacity:.16;transition:opacity var(--quick),width var(--quick)}
 .bar.on::after{opacity:.38}
-.text{padding:64px 64px 72px;font:17px/1.55 Allo,-apple-system,sans-serif;letter-spacing:-.012em}
+.text{padding:var(--space-10) var(--space-10) var(--space-10);font:var(--type-large)/1.55 Allo,-apple-system,sans-serif;letter-spacing:-.012em}
 /* what the highlighter leaves behind */
-.text ::selection{background:#ffe08a;color:#15161a}
-[data-theme=dark] .text ::selection{background:#c79a35}
+.text ::selection{background:var(--mark);color:var(--night)}
 .text h1,.text h2{display:block;opacity:1;font-weight:500;letter-spacing:-.026em}
-.text h1{font-size:clamp(32px,4vw,46px);line-height:1.1}
-.text h2{font-size:clamp(20px,2.2vw,24px);line-height:1.25}
+.text h1{font-size:var(--type-title);line-height:1.1}
+.text h2{font-size:var(--type-subhead);line-height:1.25}
 .text p{color:var(--body)}
 .text canvas.art{display:block;width:var(--aw);max-width:100%;aspect-ratio:var(--ar);margin-left:-6px}
-.lead{display:grid;justify-items:start;gap:20px}
-.lead .say{font-size:clamp(20px,2.3vw,26px);line-height:1.35;color:var(--ink);letter-spacing:-.02em}
-.studies{display:grid;gap:68px;margin:76px 0}
-.text .part{font-size:clamp(26px,3vw,32px);line-height:1.15}
+.lead{display:grid;justify-items:start;gap:var(--space-5)}
+.lead .say{font-size:var(--type-subhead);line-height:1.35;color:var(--ink);letter-spacing:-.02em}
+.studies{display:grid;gap:var(--space-10);margin:var(--space-10) 0}
+.text .part{font-size:var(--type-heading);line-height:1.15}
 .studies>.part{margin-bottom:-28px}
-.how{margin-top:76px}
-.how ol{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:24px}
-.how li{display:grid;grid-template-columns:76px 1fr;gap:18px;align-items:center;margin:0}
+.how{margin-top:var(--space-10)}
+.how ol{list-style:none;margin:var(--space-6) 0 0;padding:0;display:grid;gap:var(--space-6)}
+.how li{display:grid;grid-template-columns:76px 1fr;gap:var(--space-5);align-items:center;margin:0}
 .how li canvas.art{margin:0}
-.text h3{font-size:clamp(18px,2vw,20px);line-height:1.3;font-weight:500;letter-spacing:-.02em;margin:0 0 2px}
+.text h3{font-size:var(--type-large);line-height:1.3;font-weight:500;letter-spacing:-.02em;margin:0 0 var(--space-1)}
 .how p{text-wrap:pretty}
-.study{display:grid;gap:16px}
-.study div{display:grid;gap:10px;align-content:start}
-.src{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}
-.src a{color:var(--quiet);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;padding:6px 0}
-.end{display:grid;justify-items:center;text-align:center;gap:10px;padding-top:12px}
+.study{display:grid;gap:var(--space-4)}
+.study div{display:grid;gap:var(--space-3);align-content:start}
+.src{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-5);font-size:var(--type-caption)}
+.src a{color:var(--quiet);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;padding:var(--space-2) 0}
+.end{display:grid;justify-items:center;text-align:center;gap:var(--space-3);padding-top:var(--space-3)}
 .text .end canvas.art{margin:0}
-.list{margin-top:18px;background:var(--soft);box-shadow:none}
+.list{margin-top:var(--space-5);background:var(--soft);box-shadow:none}
 .list button{font-weight:500}
-.text .list+.note{min-height:22px;font-size:15px;color:var(--wrong)}
-.text article h1{margin-bottom:12px}
-.text article h2{margin:36px 0 8px}
-.text article p{margin:0 0 14px}
-.text article ul{margin:0 0 14px;padding-left:20px;color:var(--body)}
-.text li{margin:6px 0}
+.text .list+.note{min-height:22px;font-size:var(--type-body);color:var(--wrong)}
+.text article h1{margin-bottom:var(--space-3)}
+.text article h2{margin:var(--space-7) 0 var(--space-2)}
+.text article p{margin:0 0 var(--space-4)}
+.text article ul{margin:0 0 var(--space-4);padding-left:var(--space-5);color:var(--body)}
+.text li{margin:0 0 var(--space-2)}
 .text article a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1px}
-.text .toc{margin:24px 0 8px;padding-left:22px;columns:2;column-gap:32px;color:var(--quiet);font-size:15px}
+.text .toc{margin:var(--space-6) 0 var(--space-2);padding-left:var(--space-6);columns:2;column-gap:var(--space-7);color:var(--quiet);font-size:var(--type-body)}
 .text .toc a{color:inherit;text-decoration:none}
 
 /* ---------- only with a mouse ---------- */
 @media(hover:hover) and (min-width:720px){
   form button:hover,.next:hover{transform:scale(1.03) rotate(-.6deg)}
-  .settled #phone{transition:transform .5s cubic-bezier(.3,1,.4,1)}
-  .settled #phone:hover{transform:translateY(-16px);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+  .settled #phone{transition:transform var(--calm) var(--glide)}
+  .settled #phone:hover{transform:translateY(-16px);transition:transform var(--calm) var(--spring)}
   footer a:hover{background:var(--soft)}
   .x:hover{background:var(--softer)}
   .bar:hover::after{opacity:.5;width:6px}
@@ -239,10 +233,10 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 }
 @media(min-width:720px) and (max-height:760px){
   .paper{height:calc(100dvh - 48px)}
-  .text{padding-top:34px}
-  .lead{gap:13px}
+  .text{padding-top:var(--space-7)}
+  .lead{gap:var(--space-3)}
   .lead canvas.art{width:290px}
-  .lead .say{font-size:20px}
+  .lead .say{font-size:var(--type-subhead)}
 }
 @media(min-width:2000px){form{zoom:1.25}}
 
@@ -250,59 +244,51 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 @media(max-width:719px){
   /* Safari shows this behind its bar at the end of the page, so the grass carries on */
   html{background-color:var(--grass);height:auto;overflow:hidden auto;overscroll-behavior:auto}
-  body::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ground);transition:background-color .5s}
+  body::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ground);transition:background-color var(--calm)}
   body{background:none;position:relative;height:auto;min-height:100%;overflow:clip;overscroll-behavior:auto;touch-action:manipulation}
   /* the top row stays put, and the page fades out under it */
   /* Safari colors the strip behind the clock to match a solid bar it can touch */
   /* one color that thins out at the bottom, so it changes with the page */
-  #top{display:block;position:fixed;inset:0 0 auto;height:78px;z-index:3;pointer-events:none;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 58px,transparent);mask-image:linear-gradient(#000 58px,transparent);transition:background-color .5s,opacity .3s}
+  #top{display:block;position:fixed;inset:0 0 auto;height:78px;z-index:3;pointer-events:none;background-color:var(--ground);-webkit-mask-image:linear-gradient(#000 58px,transparent);mask-image:linear-gradient(#000 58px,transparent);transition:background-color var(--calm),opacity var(--soon)}
   .joined #top{opacity:0}
-  #brand{left:20px;gap:7px;font-size:18px}
-  #soon{left:136px;top:15px;padding:0 11px;font-size:12.5px}
+  #brand{left:20px;gap:var(--space-1)}
+  #soon{left:136px;top:15px;padding:0 var(--space-3);font-size:var(--type-caption)}
   #sky{right:13px;top:8px}
   #more{display:none}
 
-  main{position:relative;inset:auto;height:auto;padding:92px 20px 0}
+  main{position:relative;inset:auto;height:auto;padding:var(--header) var(--space-5) 0}
   #copy{position:relative;left:auto;top:auto;transform:none}
-  h1{font-size:min(5.9vw,25px)}
-  .slot{font-size:min(15.4vw,66px)}
-  form{width:100%;max-width:440px;margin-top:26px}
+  form{width:100%;max-width:440px;margin-top:var(--space-6)}
   input[type=email]{flex:1;width:0}
-  .under{height:20px;margin-top:10px;font-size:14px}
+  .under{height:20px;margin-top:var(--space-3);font-size:var(--type-caption)}
   #thanks{position:fixed;left:20px;top:92px;transform:none}
   #thanks .big{font-size:10.4vw}
   #thanks .small{font-size:4.7vw}
   #thanks .line{width:44vw}
-  #phone{--w:min(76vw,330px);position:relative;left:auto;top:auto;margin:22px auto 0}
+  #phone{--w:min(76vw,330px);position:relative;left:auto;top:auto;margin:var(--space-6) auto 0}
 
   /* a plain list, right above the grass and whoever is standing on it */
-  footer a{transition:opacity .25s}
+  footer a{transition:opacity var(--quick)}
   .holding footer a{opacity:.15}
   html.held{overflow:hidden;overscroll-behavior:none}
-  footer{position:relative;right:auto;top:auto;min-width:0;align-items:flex-start;overflow:visible;margin-top:44px;padding:0 20px 116px;background:none;border-radius:0;box-shadow:none;font-size:17px;visibility:visible;opacity:1;transform:none;transition:none;z-index:4}
+  footer{position:relative;right:auto;top:auto;min-width:0;align-items:flex-start;overflow:visible;margin-top:var(--space-8);padding:0 var(--space-5) 7.25rem;background:none;border-radius:0;box-shadow:none;font-size:var(--type-large);visibility:visible;opacity:1;transform:none;transition:none;z-index:4}
   footer a,footer a:first-child,footer a:last-child{min-height:46px;padding:0}
   footer a:active{background:none;opacity:.55}
   #front{position:absolute;inset:0 0 auto}
   #stage{position:absolute;inset:0 0 auto;height:calc(100dvh + 140px)}
-  html:has(body.joined){background:#ffd98a}
+  html:has(body.joined){background:var(--paint)}
   #land{position:absolute}
 
   /* Safari's bar floats over the page and cuts off anything fixed above it, so sheets sit in the page itself and carry on underneath */
   /* clipped, or the page would grow and shrink as the sheet slides and wake Safari's scroll bar */
-  #tour,#sheet{position:absolute;inset:var(--y,0px) 0 auto;height:calc(100dvh + 160px);overflow:clip}
-  #tour[open],#sheet[open]{grid-template-rows:100dvh}
-  #tour::backdrop,#sheet::backdrop{position:absolute;inset:calc(var(--y,0px) - 120px) 0 auto;height:calc(100dvh + 280px)}
-  .card,.paper{box-shadow:0 160px 0 var(--sheet)}
+  #sheet{position:absolute;inset:var(--y,0px) 0 auto;height:calc(100dvh + 160px);overflow:clip}
+  #sheet[open]{grid-template-rows:100dvh}
+  #sheet::backdrop{position:absolute;inset:calc(var(--y,0px) - 120px) 0 auto;height:calc(100dvh + 280px)}
+  .paper{box-shadow:0 160px 0 var(--sheet)}
   .bar{display:none}
-  #tour[open]{place-items:end center}
-  .card{flex-direction:column;justify-content:space-between;gap:14px;width:100%;height:96dvh;border-radius:26px 26px 0 0;padding:22px 24px calc(16px + env(safe-area-inset-bottom));animation:none}
-  .mini{--w:min(66vw,calc((86dvh - 124px)*.475))}
-  .side{flex:none;width:100%;gap:16px}
-  .step canvas{display:none}
-  .step .big{font-size:min(6.6vw,3.9vh)}
 
-  .paper{width:100%;height:94dvh;border-radius:26px 26px 0 0}
-  .paper>.x{top:14px;margin:14px 14px 0 0}
+  .paper{width:100%;height:94dvh;border-radius:var(--round-sheet) var(--round-sheet) 0 0}
+  .paper>.x{top:14px;margin:var(--space-4) var(--space-4) 0 0}
   /* while you read, the page behind is frozen in place and the sheet is what scrolls */
   html.reading,html.reading:has(dialog[open]){overflow:hidden auto}
   html.reading body{position:fixed;inset:calc(var(--y,0px)*-1) 0 auto}
@@ -310,12 +296,64 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   html.reading #sheet[open]{display:block;padding-top:var(--gap)}
   html.reading #sheet::backdrop{position:fixed;inset:-120px 0;height:auto}
   html.reading .paper{height:auto;min-height:calc(100dvh - var(--gap));overflow:visible}
-  .text{padding:56px 24px 64px;font-size:16px}
-  .studies{gap:52px;margin:60px 0}
+  .text{padding:var(--space-9) var(--space-6) var(--space-10);font-size:var(--type-body)}
+  .studies{gap:var(--space-9);margin:var(--space-9) 0}
   .list{width:100%}
   .text .toc{columns:1}
 }
 
 @media(max-width:380px){#soon{display:none}}
 
+
+/* ---------- how it works ---------- */
+.clip{position:absolute;inset:0;opacity:0;transition:opacity var(--soon);z-index:1}.clip.on{opacity:1}
+#phone .clip video{position:absolute;inset:0;opacity:1;transition:opacity var(--calm)}
+#phone .clip video.da{opacity:0}[data-theme=dark] #phone .clip video.da{opacity:1}
+.act{display:block;width:100%;aspect-ratio:340/190}.play{display:block;touch-action:manipulation}
+.st h2,.bit h2{display:block;font-weight:500;opacity:1}
+.fact{display:inline-flex;align-items:flex-end;gap:var(--space-1);color:var(--quiet);text-align:left;touch-action:manipulation;transition:color var(--quick)}.found{margin-right:var(--short,0)}.fact .go{flex:none;margin-bottom:.22em;transition:transform var(--quick)}
+@media(hover:hover){.fact:hover{color:var(--ink)}.fact:hover .go{transform:translateX(3px)}#hint:hover{color:var(--ink)}}
+#dots,#hint,.bit,#cta,#end{display:none}
+@media(min-width:720px){
+  #cta{display:grid;position:fixed;top:12px;right:calc(var(--edge) + 150px);height:40px;padding:0 var(--space-4);border-radius:var(--round-control);z-index:5;opacity:0;pointer-events:none;transition:opacity var(--quick),background-color var(--calm)}
+  .away #cta{opacity:1;pointer-events:auto}.joined #cta{opacity:0;pointer-events:none}
+  /* the phones stand in front of the hills */
+  main{z-index:1}
+  #copy{transition:opacity var(--soon),transform var(--calm) var(--glide)}
+  /* in the middle, just above the hills, so it reads as "keep going" */
+  #hint{position:absolute;left:50%;bottom:calc(clamp(120px,21vh,260px)*.86);transform:translateX(-50%);display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--type-body);color:var(--quiet);opacity:0;transition:opacity var(--soon),color var(--quick);z-index:4}
+  .ready #hint{opacity:1;transition-delay:.5s,0s}body:not([data-step="0"]) #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
+  .settled #hint .chev{animation:nod 2.6s ease-in-out infinite}@keyframes nod{0%,55%,100%{transform:none}72%{transform:translateY(5px)}}
+  .bit{position:absolute;left:var(--edge);top:47.6vh;display:grid;justify-items:start;opacity:0;pointer-events:none;transform:translateY(calc(-50% + 44px));transition:opacity var(--quick),transform var(--calm) var(--glide)}
+  .bit.past{transform:translateY(calc(-50% - 44px))}
+  .bit.on{opacity:1;pointer-events:auto;transform:translateY(-50%);transition-delay:.14s}
+  .bit .play{width:clamp(300px,min(27vw,46vh),470px);margin-left:-14px;margin-bottom:clamp(var(--space-5),3.4vh,var(--space-7))}
+  /* the finding wraps where the sentence above it does, because both are set to the same width */
+  .bit{font-size:var(--type-step)}.bit h2{font-size:1em;line-height:1.16}
+  .bit .fact{padding:clamp(var(--space-2),1.4vh,var(--space-4)) 0;font-size:.45em}
+  body:not([data-step="0"]) #copy{opacity:0;transform:translateY(calc(-50% - 44px));pointer-events:none}
+  #how{display:none}
+  #dots{position:fixed;right:calc(var(--edge) - 20px);top:47.6vh;transform:translateY(-50%);display:grid;z-index:4;opacity:0;transition:opacity var(--arrive) .5s}.ready #dots{opacity:1}.joined #dots{opacity:0!important;pointer-events:none}
+  #dots button{width:32px;height:26px;display:grid;place-items:center}#dots button::after{content:'';width:8px;height:8px;border-radius:var(--round-full);background:var(--dot);transition:background-color var(--quick)}
+  #dots i{position:absolute;left:12px;width:8px;top:calc(var(--at,0)*26px + 2px);bottom:calc((4 - var(--at,0))*26px + 2px);border-radius:var(--round-full);background:var(--ink);pointer-events:none;transition:top var(--arrive) var(--glide) .05s,bottom var(--soon) var(--glide),background-color var(--calm)}
+  #dots.up i{transition:top var(--soon) var(--glide),bottom var(--arrive) var(--glide) .05s,background-color var(--calm)}
+}
+@media(max-width:719px){
+  /* one picture, one sentence and one finding at a time */
+  #how{display:grid;gap:var(--space-10);margin-top:var(--space-10)}
+  .st{display:grid;justify-items:start}
+  .st .play{width:min(74vw,290px);margin:0 0 var(--space-4) -12px}
+  .st h2{font-size:var(--type-step);line-height:1.18}.st .fact{margin-top:var(--space-2);font-size:var(--type-body);min-height:44px}
+  #end{display:grid;justify-self:start;height:50px;margin-top:-20px}
+}
+
+/* ---------- moving between the sheets without closing them ---------- */
+.paper>.head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:var(--space-4) var(--space-4) var(--space-3) var(--space-9);background:var(--sheet);border-radius:var(--round-sheet) var(--round-sheet) 0 0;transition:background-color var(--calm)}
+.head nav{display:flex;gap:var(--space-1)}.head nav a{display:grid;place-items:center;height:44px;padding:0 var(--space-4);border-radius:var(--round-control);font-size:var(--type-body);color:var(--quiet);text-decoration:none;transition:color var(--quick),background-color var(--quick)}.head nav a[aria-current]{color:var(--ink);background:var(--soft)}
+@media(hover:hover){.head nav a:hover{color:var(--ink)}}
+.head .x{position:static;margin:0;flex:none}
+.paper .text{padding-top:var(--space-5)}.text section,.text [id]{scroll-margin-top:var(--space-10)}
+@media(max-width:719px){.paper>.head{padding:var(--space-3) var(--space-3) var(--space-3) var(--space-4);border-radius:var(--round-sheet) var(--round-sheet) 0 0}.head nav{gap:0}.head nav a{padding:0 var(--space-3);font-size:var(--type-body)}.paper .text{padding-top:var(--space-4)}}
+
+/* ---------- for people who asked for less movement ---------- */
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
