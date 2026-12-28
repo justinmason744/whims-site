@@ -167,7 +167,7 @@ function size() { if (document.documentElement.classList.contains('reading')) re
   const drop = h - H; if (H && sm && small) cast.forEach(c => { if (c.onGround) c.y += drop; }); W = w; H = h; small = sm; front.width = W * DPR; front.height = H * DPR; front.style.height = small ? H + 'px' : ''; before = null; shown = -1; if (landFor !== W + 'x' + H) { landFor = W + 'x' + H; const el = document.getElementById('land'); if (el) el.replaceChildren(); land(); } }
 /* where the phone is right now, so the sun can land on it while it's still arriving */
 function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top + scrollY }; }
-const unit = () => small ? clamp(W * .115, 40, 52) : clamp(Math.min(W * .064, H * .106), 58, 100);
+const unit = () => small ? clamp(W * .115, 40, 52) : clamp(Math.min(W * .082, H * .135), 72, 128);
 const ground = () => H - (small ? 14 : 30);
 /* hills in the same loose line and off-register paint */
 function land() { const el = document.getElementById('land'); if (!el) return; const h = el.clientHeight, R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; 
@@ -401,6 +401,9 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const 
     /* the flap is up behind him, and the front of the envelope hides everything below his middle */
     thankYou: [230, 226, [who('cloud', 'gift', 'glad', 115, 126, 128, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], (c, r) => { const flap = [[22, 122], [115, 20], [208, 122]]; shape(c, [...flap, [115, 162]], dark ? '#262930' : '#eceef2'); box4(c, flap, r, 3.8); },
       (c, r) => { const L = [22, 120], F = [115, 160], R = [208, 121], br = [207, 214], bl = [23, 215]; shape(c, [L, F, R, br, bl], page()); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [90, 148]], r, 3.2); box4(c, [br, [140, 148]], r, 3.2); }],
+    /* an open notebook: a few lines on one page, the feeling they drew on the other */
+    writing: [230, 226, [who('moon', 'sun', 'glad', 115, 88, 132, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], null, (c, r) => { const L = [14, 130], S = [115, 146], R = [216, 128], br = [214, 200], bs = [115, 217], bl = [16, 202]; shape(c, [L, S, R, br, bs, bl], page()); box4(c, [L, S, R, br, bs, bl, L], r, 4.2); box4(c, [S, bs], r, 3.2);
+      [[56, 0], [60, 16], [34, 32]].forEach(([w, y]) => pen(c, [[34, 154 + y], [34 + w / 2, 156 + y + w * .08], [34 + w, 154 + y + w * .16]], r, 2.8)); pen(c, ring(12, a => [166 + Math.cos(a) * 20, 174 + Math.sin(a) * 19]), r, 3, true); [159, 172].forEach(x => pen(c, [[x, 168], [x, 171]], r, 3.6)); pen(c, [[157, 179], [166, 185], [174, 178]], r, 2.8); }],
     strangers: [300, 226, [who('star', 'star', 'wink', 84, 158, 116), who('ghost', 'bubble', 'glad', 224, 156, 104)], (c, r) => { pen(c, [[24, 18], [80, 14], [132, 18], [138, 44], [132, 70], [104, 74], [92, 92], [82, 74], [26, 70], [18, 44]], r, 3.4, true); pen(c, [[42, 38], [78, 36], [112, 39]], r, 3); pen(c, [[42, 53], [66, 52], [88, 54]], r, 3); }],
     /* the present leans the way his head does, so it rests on both sides of the heart */
     kindActs: [230, 232, [KIND], null, (c, r) => { const [a, b] = perch(KIND), t = Math.atan2(b[1] - a[1], b[0] - a[0]); c.save(); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.rotate(t); c.translate(0, -4.5);
