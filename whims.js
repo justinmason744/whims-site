@@ -524,7 +524,7 @@ swapFilm = () => { clipsTurn(); const old = film, v = film = load(films[+dark]);
 { const hold = e => { if (e.cancelable && !e.target.closest('dialog')) e.preventDefault(); }, free = () => { root.classList.remove('held'); removeEventListener('touchmove', hold); }, last = opened;
   if (innerWidth < 720 && !reduce) { history.scrollRestoration = 'manual'; scrollTo(0, 0); root.classList.add('held'); addEventListener('touchmove', hold, { passive: false }); setTimeout(free, WAIT + 5000); }
   // nothing can be clicked, tabbed to or drawn on until it can be seen
-  const wake = () => { document.querySelectorAll('body > [inert]').forEach(e => { e.inert = false; }); loaded = true; root.classList.add('open'); };
+  const wake = () => { document.querySelectorAll('body > [inert], .header > [inert]').forEach(e => { e.inert = false; }); loaded = true; root.classList.add('open'); };
   opened = () => { last(); free(); wake(); aim(); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); } }; }
 addEventListener('resize', size); start(); const settle = () => { if (settled) return; settled = true; document.body.classList.add('settled'); size(); cast.forEach(c => { c.rides = false; }); };
 phone.addEventListener('transitionend', e => { if (e.target === phone) settle(); }); if (reduce) { settle(); still(); } if (!opening) setTimeout(() => opened(), 1050); requestAnimationFrame(frame);
