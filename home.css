@@ -309,7 +309,8 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 .clip{position:absolute;inset:0;opacity:0;transition:opacity var(--soon);z-index:1}.clip.on{opacity:1}
 #phone .clip video{position:absolute;inset:0;opacity:1;transition:opacity var(--calm)}
 #phone .clip video.da{opacity:0}[data-theme=dark] #phone .clip video.da{opacity:1}
-.act{display:block;width:100%;aspect-ratio:340/190}.play{display:block;touch-action:manipulation}
+/* the canvas is a tenth larger than its stage on every side, so a hand or a hop past the edge is never cut off */
+.act{display:block;width:120%;aspect-ratio:408/228;margin:-5.59% -10%;pointer-events:none}.play{display:block;touch-action:manipulation}
 .st h2,.bit h2{display:block;font-weight:500;opacity:1}
 .fact{position:relative;display:inline-grid;align-items:start;color:var(--quiet);text-align:left;touch-action:manipulation;transition:color var(--quick)}
 /* the words are drawn as shapes, so the line under them is a border */
@@ -332,7 +333,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   .bit{position:absolute;left:var(--edge);top:47.6vh;display:grid;justify-items:start;opacity:0;pointer-events:none;transform:translateY(calc(-50% + 44px));transition:opacity var(--quick),transform var(--calm) var(--glide)}
   .bit.past{transform:translateY(calc(-50% - 44px))}
   .bit.on{opacity:1;pointer-events:auto;transform:translateY(-50%);transition-delay:.14s}
-  .bit .play{width:clamp(300px,min(27vw,46vh),470px);margin-left:-14px;margin-bottom:clamp(var(--space-5),3.4vh,var(--space-7))}
+  .bit .play{width:clamp(300px,min(27vw,46vh),470px);margin-bottom:clamp(var(--space-5),3.4vh,var(--space-7))}
   /* the finding wraps where the sentence above it does, because both are set to the same width */
   .bit{font-size:var(--type-step)}.bit h2{font-size:1em;line-height:1.16}
   .bit .fact{padding:clamp(var(--space-2),1.4vh,var(--space-4)) 0;font-size:.45em}
@@ -347,7 +348,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   /* one picture, one sentence and one finding at a time */
   #how{display:grid;gap:var(--space-10);margin-top:var(--space-10)}
   .st{display:grid;justify-items:start}
-  .st .play{width:min(74vw,290px);margin:0 0 var(--space-4) -12px}
+  .st .play{width:min(74vw,290px);margin:0 0 var(--space-4)}
   .st h2{font-size:var(--type-step);line-height:1.18}.st .fact{margin-top:var(--space-2);font-size:var(--type-body);min-height:44px}
   #end{display:grid;justify-self:start;height:50px;margin-top:-20px}
   #again{display:flex;align-items:center;gap:var(--space-2);min-height:46px;font-size:var(--type-body);color:var(--quiet);touch-action:manipulation}#again .chev{rotate:180deg}#again:active{opacity:.55}
