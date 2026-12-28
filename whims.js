@@ -402,7 +402,7 @@ function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundin
   cast.push(c); makeRoom(); }
 if (sky) { sky.addEventListener('click', () => { if (doors) return; const from = dark ? 'moon' : 'sun', to = dark ? 'sun' : 'moon'; try { localStorage.theme = dark ? 'light' : 'dark'; } catch { /* private window */ } if (reduce) { setDark(!dark); return; } warmFilm(); doors = { t: performance.now() / 1000, from, to }; });
   const tick = ms => { requestAnimationFrame(tick); drawBox(ms / 1000); drawMark(ms / 1000); }; requestAnimationFrame(tick); }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try { if (localStorage.theme) return; } catch { /* private window */ } setDark(e.matches); });
+
 
 /* ---------- the menu ---------- */
 const more = document.getElementById('more'), links = document.getElementById('links'), menu = open => { links.classList.toggle('open', open); more.setAttribute('aria-expanded', open); };
