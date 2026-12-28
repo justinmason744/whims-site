@@ -189,13 +189,24 @@ function start() {
 }
 /* the page opens with a pencil drawing a star, which comes to life, jumps and lands on the phone as everything else arrives */
 const STAR = [[1, -1.05, .26, .05], [-1, -2.1, .26, -.05]], DRAW = 1.25, LIFE = 1.05, LOOK = .3, GLIDE = 1.15, MARK = 27; let opening = null;
-function open_(d) { const o = opening, c = o.star; o.t += d;
+/* The drawing is also the loading bar. The pencil keeps pace with what's still arriving (the film and everyone's drawings), so a
+   fast connection sees the usual drawing and a slow one sees a slower one. It never waits longer than WAIT. */
+const WAIT = 10000; let filmIn = () => 1;
+function pace(o, d) { o.from0 ??= performance.now();
+  if (!o.jobs) { o.jobs = []; for (const j of [0, 1]) for (const c of cast) for (let b = 0; b < 3; b++) for (const k of dark ? ['ink', 'face', 'paper'] : ['ink', 'face']) o.jobs.push(() => c.sheet(k, j, b)); o.all = o.jobs.length || 1; }
+  o.jobs.shift()?.(); const got = Math.min(filmIn(), 1 - o.jobs.length / o.all); if (got >= 1 || performance.now() - o.from0 > WAIT) o.go = true;
+  if (o.go || o.t < 0 || o.t >= DRAW) return d;
+  return Math.min(d * clamp((DRAW * (.12 + .88 * got) - o.t) / .2, .06, 1), Math.max(0, DRAW * .97 - o.t)); }
+const brandName = document.querySelector('#brand span');
+function open_(d) { const o = opening, c = o.star; o.t += pace(o, d);
   if (o.t > DRAW && !o.in) { o.in = true; c.still = true; cast.push(c); }
   if (o.in) c.born = clamp((o.t - DRAW) / LIFE);
   /* then it floats up to the corner and turns into the logo; the name comes in, then the page */
   const u = (o.t - DRAW - LIFE - LOOK) / GLIDE; if (u <= 0) return; if (!o.from) o.from = [c.x, c.y - c.foot * c.s * (c.zoom - 1), c.zoom];
   const e = u >= 1 ? 1 : u < .5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3, m = mark.getBoundingClientRect(), z = Math.exp(mix(Math.log(o.from[2]), Math.log(MARK / c.s), e)); c.zoom = z; c.x = mix(o.from[0], m.left + m.width / 2, e); c.y = mix(o.from[1], m.top + scrollY + m.height / 2, e) - Math.sin(Math.PI * e) * V * .03 + c.foot * c.s * (z - 1); c.joy = 1;
-  const b = document.body.classList; if (u >= .6) b.add('named'); if (u >= .75 && !b.contains('ready')) { b.add('ready'); cueHint(); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
+  /* the name is uncovered by the star as it passes, so the two never overlap */
+  const b = document.body.classList, L = o.name ??= brandName.getBoundingClientRect().left; brandName.style.clipPath = u >= 1 ? '' : `inset(-20px -20px -20px ${Math.max(-20, c.x + c.s * z * .62 - L)}px)`; b.add('named');
+  if (u >= .25 && !b.contains('ready')) { b.add('ready'); cueHint(); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
 /* the star beside the name, drawn like everyone else */
 const mark = document.getElementById('mark'); let markBeat = '';
 function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
@@ -474,7 +485,14 @@ let onward = () => {}, away = () => false, goHome = () => {}, clipsTurn = () => 
 phone.addEventListener('click', () => onward()); phone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onward(); } });
 
 /* the film waits for the page, so the words and characters are never held up by it */
-const films = [...phone.querySelectorAll('.screen > video')], load = v => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return v; }; let film = load(films[+dark]); film.classList.add('on');
+const films = [...phone.querySelectorAll('.screen > video')], load = v => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return v; }; let begun = false, film = load(films[+dark]); film.classList.add('on');
+/* how much of the film is in: 1 once the rest will arrive before it's needed. Some phones only fetch a film once it's asked to play. */
+{ const v = film, t0 = performance.now(); let most = 0, grew = t0, asked = false, skip = false;
+  const rewind = () => { if (!begun) { v.pause(); v.currentTime = 0; } };
+  filmIn = () => { const now = performance.now(), D = v.duration, E = v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0; if (E > most) { most = E; grew = now; }
+    if (skip || v.error) return 1;
+    if (!asked && now - t0 > 700 && v.readyState < 3) { asked = true; v.play().then(() => { if (!begun) v.pause(); }).catch(e => { if (e.name !== 'NotAllowedError') return; const q = new Image(); q.onload = q.onerror = () => { skip = true; }; q.src = v.dataset.src.replace('.mp4', '.webp'); }); }
+    if (!D || !E) return 0; const left = (D - E) / (E / Math.max(1, now - t0)) / 1000; if (E > D - .3 || (E > 3 && left < D * .6) || (v.readyState === 4 && now - grew > 1500)) { if (asked && v.currentTime) rewind(); skip = true; return 1; } return Math.min(.95, E / D); }; }
 /* it starts from its first screen, once the phone has landed and the words are in */
 const still = () => { const v = film, go = () => { v.currentTime = .8; }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 /* a phone saving its battery won't start a film by itself, so a moving picture of it plays until the first touch, which may start the real one */
@@ -482,14 +500,14 @@ let stand = null; const standIn = () => { if (!stand) { stand = new Image(); sta
 films.forEach(v => v.addEventListener('playing', () => { if (stand && v === film) { stand.remove(); stand = null; } }));
 for (const k of ['touchend', 'click']) addEventListener(k, () => { if (stand && !paused && begun) playFilm().catch(() => {}); }, { passive: true });
 /* the film opens on an empty screen and fades in by itself */
-const roll = () => { if (reduce) return; if (!paused) playFilm().catch(e => { if (e.name === 'NotAllowedError') standIn(); }); }; let begun = false; opened = () => { if (!begun) { begun = true; roll(); setTimeout(sketch, 9000); } };
+const roll = () => { if (reduce) return; if (!paused) playFilm().catch(e => { if (e.name === 'NotAllowedError') standIn(); }); }; opened = () => { if (!begun) { begun = true; roll(); setTimeout(sketch, 9000); } };
 /* both films run in step, so light and dark can cross over in the same half second as the page */
 const warm = () => { const v = load(films[+!dark]), go = () => { v.currentTime = film.currentTime; if (!reduce && !paused && !away()) v.play().catch(() => {}); }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); };
 warmFilm = warm; setTimeout(() => load(films[+!dark]), 7000);
 swapFilm = () => { clipsTurn(); const old = film, v = film = load(films[+dark]); if (v === old) return; if (v.readyState && Math.abs(v.currentTime - old.currentTime) > .12) v.currentTime = old.currentTime; if (!reduce && !paused && !away()) v.play().catch(() => { if (stand) standIn(); }); if (reduce) still(); v.classList.add('on'); old.classList.remove('on'); setTimeout(() => film === old || old.pause(), 600); };
 /* on a phone the page holds still at the top until everything has come in */
 { const hold = e => { if (e.cancelable && !e.target.closest('dialog')) e.preventDefault(); }, free = () => { root.classList.remove('held'); removeEventListener('touchmove', hold); }, last = opened;
-  if (innerWidth < 720 && !reduce) { history.scrollRestoration = 'manual'; scrollTo(0, 0); root.classList.add('held'); addEventListener('touchmove', hold, { passive: false }); setTimeout(free, 9000); }
+  if (innerWidth < 720 && !reduce) { history.scrollRestoration = 'manual'; scrollTo(0, 0); root.classList.add('held'); addEventListener('touchmove', hold, { passive: false }); setTimeout(free, WAIT + 5000); }
   // nothing can be clicked, tabbed to or drawn on until it can be seen
   const wake = () => { document.querySelectorAll('body > [inert]').forEach(e => { e.inert = false; }); loaded = true; root.classList.add('open'); };
   opened = () => { last(); free(); wake(); aim(); if (location.hash === '#join') { form.classList.add('here'); if (!touch) input.focus(); } }; }
