@@ -2,6 +2,11 @@
 (() => {
 /* "See how it works" waits, so the headline and the phone get the first look. Scrolling brings the arrow at once. */
 function cueHint(wait = 5000) { setTimeout(() => document.body.classList.add('cued'), wait); }
+/* daily totals of how far people get, once a visit each: nothing about who. The words match website_counts in the database. */
+const count = (() => { const sent = new Set(), f = document.getElementById('join'), host = (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })();
+  const came = /(^|\.)justinmasondesign\.com$/.test(host) || location.search.includes('from=portfolio') ? 'portfolio' : /(^|\.)(linkedin\.com|lnkd\.in)$|^com\.linkedin/.test(host) ? 'linkedin' : /(^|\.)(google|bing|duckduckgo|yahoo|ecosia)\./.test(host) ? 'search' : !host || host === location.hostname ? 'direct' : 'elsewhere';
+  return step => { if (sent.has(step) || navigator.webdriver || location.hostname !== 'getwhims.app') return; sent.add(step);
+    fetch(f.dataset.url.replace('join_website_list', 'count_website'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', apikey: f.dataset.key }, body: JSON.stringify({ step, came }) }).catch(() => {}); }; })();
 const TYPE = window.WHIMS_TYPE, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* words arrive as letters and positions, so each letter's shape is sent once */
 const lettering = l => l.g.map(([k, x]) => `<path transform="translate(${x})" d="${TYPE.glyphs[k]}"/>`).join('');
@@ -459,7 +464,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const 
   let kept = 0; const reading = () => root.classList.contains('reading');
   function hold() { if (!small || reading()) return; kept = scrollY; root.style.setProperty('--gap', Math.round(innerHeight * .06) + 'px'); root.classList.add('reading'); }
   function letGo() { if (!reading()) return; const read = scrollY; root.classList.remove('reading'); scrollTo(0, kept); paper.scrollTop = read; size(); }
-  let still = 0; function rise(html, name, at) { still = performance.now() + 800; menu(false); path = at; sheet.querySelectorAll('.head a').forEach(a => a.getAttribute('href') === at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); if (html !== null) text.innerHTML = html; document.title = name; dress(); sheet.classList.remove('down'); const fresh = !sheet.open; if (fresh) { root.style.setProperty('--y', scrollY + 'px'); paused = true; film.pause(); hold(); sheet.showModal(); sheet.append(cursor); } /* switching pages starts the new one at its top, but the row of links stays under your thumb */ if (reading()) scrollTo(0, fresh ? 0 : Math.min(scrollY, paper.offsetTop)); if (paper.scrollTop) paper.scrollTop = 0; peek(); slide(); if (fresh) riseUp(paper, small ? innerHeight + 'px' : '100%'); clearInterval(beat); if (!reduce && arts.length) beat = setInterval(() => { if (performance.now() > still) repaint(); }, 200); }
+  let still = 0; function rise(html, name, at) { still = performance.now() + 800; menu(false); path = at; sheet.querySelectorAll('.head a').forEach(a => a.getAttribute('href') === at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); if (html !== null) text.innerHTML = html; document.title = name; dress(); sheet.classList.remove('down'); const fresh = !sheet.open; if (fresh) { count('readMore'); root.style.setProperty('--y', scrollY + 'px'); paused = true; film.pause(); hold(); sheet.showModal(); sheet.append(cursor); } /* switching pages starts the new one at its top, but the row of links stays under your thumb */ if (reading()) scrollTo(0, fresh ? 0 : Math.min(scrollY, paper.offsetTop)); if (paper.scrollTop) paper.scrollTop = 0; peek(); slide(); if (fresh) riseUp(paper, small ? innerHeight + 'px' : '100%'); clearInterval(beat); if (!reduce && arts.length) beat = setInterval(() => { if (performance.now() > still) repaint(); }, 200); }
   function lower() { if (!sheet.open || sheet.classList.contains('down')) return; letGo(); sheet.classList.add('down'); clearInterval(beat); document.title = home; setTimeout(() => { sheet.close(); paused = false; if (!reduce) playFilm().catch(() => {}); document.body.append(cursor); sheet.classList.remove('down'); paper.style.transform = ''; }, reduce ? 0 : 300); }
   /* closing puts the address back too, so Back and the close button agree */
   const leave = closeSheet = () => { if (history.state && history.state.sheet) history.back(); else { history.replaceState(null, '', '/'); lower(); } };
@@ -483,7 +488,7 @@ function hooray() { if (small) scrollTo({ top: 0, behavior: reduce ? 'auto' : 's
 /* the same box on the page and at the end of the sheet */
 async function join(f, tell, done) { tell(''); const field = f.querySelector('input[type=email]'), email = field.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Check your email address.'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); field.focus(); return; }
   if (f.website.value || f.classList.contains('busy')) return; f.classList.add('busy');
-  try { const r = await fetch(form.dataset.url, { method: 'POST', headers: { 'content-type': 'application/json', apikey: form.dataset.key }, body: JSON.stringify({ address: email }) }); if (!r.ok) throw 0; field.blur(); f.reset(); done(); }
+  try { const r = await fetch(form.dataset.url, { method: 'POST', headers: { 'content-type': 'application/json', apikey: form.dataset.key }, body: JSON.stringify({ address: email }) }); if (!r.ok) throw 0; count('joined'); field.blur(); f.reset(); done(); }
   catch { tell("That didn't go through. Try again."); } f.classList.remove('busy'); }
 form.addEventListener('submit', e => { e.preventDefault(); join(form, tell, hooray); });
 sheet.addEventListener('submit', e => { e.preventDefault(); const f = e.target; join(f, m => { f.nextElementSibling.textContent = m; }, () => { closeSheet(); setTimeout(hooray, reduce ? 0 : 420); }); });
@@ -620,7 +625,7 @@ stages.forEach(s => s.el.parentElement.addEventListener('click', () => { const q
 
 /* ---------- moving between sections ---------- */
 const sts = [...how.querySelectorAll('.st')], clips = [...phone.querySelectorAll('.clip')], reached = () => { const n = !!at_; cta.inert = !n || small; document.body.classList.toggle('away', n && !small); };
-function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; cueHint(0); copy.inert = !!n; hint.setAttribute('aria-label', n === 4 ? 'Back to top' : n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
+function show(n) { if (n === at_) return; const was = at_; at_ = n; if (n) count('page' + (n + 1)); document.body.dataset.step = n; cueHint(0); copy.inert = !!n; hint.setAttribute('aria-label', n === 4 ? 'Back to top' : n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
   clips.forEach((c, i) => { const on = i === n - 1; c.classList.toggle('on', on); if (on) playIn(c, true); else setTimeout(() => at_ === i + 1 || stopIn(c), 450); if (i === n) ready2(seen2(c)); });
   if (n) film.pause(); else if (!reduce && !paused) playFilm().catch(() => {}); phone.setAttribute('aria-label', n === 4 ? 'Back to top' : 'Next step'); if (talk && !talk.c.mine) talk = null; demo = null; document.getElementById('said').textContent = n ? bits[n - 1].querySelector('h2').getAttribute('aria-label') : ''; reached(); aim(); }
 const jump = n => show(clamp(n, 0, 4));
@@ -651,6 +656,8 @@ away = () => !small && !!at_; goHome = () => { if (at_) jump(0); };
 document.getElementById('sheet').addEventListener('close', () => setTimeout(() => { const f = document.activeElement; if (!small && !sheet.open && (f === document.body || f.closest('#links'))) more.focus({ preventScroll: true }); if (away()) film.pause(); playing.forEach(el => playIn(el)); }, 60));
 how.inert = !small;
 /* on a phone the steps are a page to scroll, and each scene plays while you can see it */
-{ const see = new IntersectionObserver(es => es.forEach(e => { if (small) cue2(e.target.querySelector('.act'), e.isIntersecting); }), { threshold: .25 }); sts.forEach(s => see.observe(s)); }
+{ const see = new IntersectionObserver(es => es.forEach(e => { if (!small) return; if (e.isIntersecting) count('page' + (sts.indexOf(e.target) + 2)); cue2(e.target.querySelector('.act'), e.isIntersecting); }), { threshold: .25 }); sts.forEach(s => see.observe(s)); }
+document.addEventListener('focusin', e => { if (e.target.type === 'email') count('tappedJoin'); });
+count('visit');
 size(); 
 })();
