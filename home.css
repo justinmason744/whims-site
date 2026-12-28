@@ -324,7 +324,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   #copy{transition:opacity var(--soon),transform var(--calm) var(--glide)}
   /* in the middle, just above the hills, so it reads as "keep going" */
   #hint{position:absolute;left:50%;bottom:calc(var(--hills)*.92);transform:translateX(-50%);display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--type-body);color:var(--quiet);opacity:0;transition:opacity var(--soon),color var(--quick);z-index:4}
-  .ready #hint{opacity:1;transition-delay:.5s,0s}body[data-step="4"] #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
+  body:not(.cued) #hint{pointer-events:none}.cued #hint,#hint:focus-visible{opacity:1}body[data-step="4"] #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
   /* past the first page only the arrow is left, faint, for as long as there's more below */
   #hint span,#hint .chev{transition:opacity var(--soon)}#hint .chev{opacity:.6}body:not([data-step="0"]) #hint span{opacity:0}
   .settled #hint .chev{animation:nod 2.6s ease-in-out infinite}@keyframes nod{0%,55%,100%{transform:none}72%{transform:translateY(5px)}}

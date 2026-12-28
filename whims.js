@@ -1,5 +1,7 @@
 /* The Whims site: one screen you can draw on. Drawing code ported from the app's own character renderer. */
 (() => {
+/* "See how it works" waits, so the headline and the phone get the first look. Scrolling brings the arrow at once. */
+function cueHint(wait = 5000) { setTimeout(() => document.body.classList.add('cued'), wait); }
 const TYPE = window.WHIMS_TYPE, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* words arrive as letters and positions, so each letter's shape is sent once */
 const lettering = l => l.g.map(([k, x]) => `<path transform="translate(${x})" d="${TYPE.glyphs[k]}"/>`).join('');
@@ -181,7 +183,7 @@ function start() {
   size(); const u = unit(), all = [['bubble', 'bubble', 'eager', .07, 1.1], ['heart', 'heart', 'shy', .17, .92], ['sun', 'sun', 'glad', .27, .86], ['star', 'star', 'wink', .73, .98], ['gift', 'gift', 'calm', .83, .86], ['flower', 'pink', 'brave', .93, 1.05]];
   const spots = reduce ? [.07, .165, .3, .76, .655, .885] : [.07, .17, .31, .4, .655, .885];
   (small ? [all[0], all[1], all[2], all[5]].map((a, i) => [a[0], a[1], a[2], [.13, .38, .63, .87][i], a[4] * .92]) : all.map((a, i) => [a[0], a[1], a[2], spots[i], a[4]]).filter(a => a[0] !== 'star')).forEach(([body, pal, look, at, k], i) => { const c = new Character({ body, pal, look, s: u * k, born: 1, perch: body === 'star' }); c.x = at * W; c.y = ground() - c.foot * c.s; c.onGround = true; c.rot = 0; if (!reduce) { c.wait = 99; c.alpha = .01; } cast.push(c); });
-  if (reduce) { document.body.classList.add('named', 'landed', 'ready'); return; }
+  if (reduce) { document.body.classList.add('named', 'landed', 'ready'); cueHint(); return; }
   const star = new Character({ body: 'star', pal: 'star', look: 'joy', s: u * (small ? .92 : .9), born: 0, perch: true }); star.pose = { ...star.pose, rest: STAR, joy: STAR, face: 'joy' }; star.zoom = small ? 2.3 : 2.1; star.x = W / 2; star.y = V / 2 + scrollY + star.foot * star.s * (star.zoom - 1);
   const z = star.s * star.zoom, p = BODY.star(); opening = { t: -.25, star, line: [...p, p[0], p[1]].map(q => [W / 2 + q[0] * z, V / 2 + scrollY + q[1] * z]) };
 }
@@ -193,7 +195,7 @@ function open_(d) { const o = opening, c = o.star; o.t += d;
   /* then it floats up to the corner and turns into the logo; the name comes in, then the page */
   const u = (o.t - DRAW - LIFE - LOOK) / GLIDE; if (u <= 0) return; if (!o.from) o.from = [c.x, c.y - c.foot * c.s * (c.zoom - 1), c.zoom];
   const e = u >= 1 ? 1 : u < .5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3, m = mark.getBoundingClientRect(), z = Math.exp(mix(Math.log(o.from[2]), Math.log(MARK / c.s), e)); c.zoom = z; c.x = mix(o.from[0], m.left + m.width / 2, e); c.y = mix(o.from[1], m.top + scrollY + m.height / 2, e) - Math.sin(Math.PI * e) * V * .03 + c.foot * c.s * (z - 1); c.joy = 1;
-  const b = document.body.classList; if (u >= .6) b.add('named'); if (u >= .75 && !b.contains('ready')) { b.add('ready'); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
+  const b = document.body.classList; if (u >= .6) b.add('named'); if (u >= .75 && !b.contains('ready')) { b.add('ready'); cueHint(); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
 /* the star beside the name, drawn like everyone else */
 const mark = document.getElementById('mark'); let markBeat = '';
 function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
@@ -560,7 +562,7 @@ stages.forEach(s => s.el.parentElement.addEventListener('click', () => { const q
 
 /* ---------- moving between sections ---------- */
 const sts = [...how.querySelectorAll('.st')], clips = [...phone.querySelectorAll('.clip')], reached = () => { const n = !!at_; cta.inert = !n || small; document.body.classList.toggle('away', n && !small); };
-function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; copy.inert = !!n; hint.inert = n === 4; hint.setAttribute('aria-label', n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
+function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; cueHint(0); copy.inert = !!n; hint.inert = n === 4; hint.setAttribute('aria-label', n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
   clips.forEach((c, i) => { const on = i === n - 1; c.classList.toggle('on', on); if (on) playIn(c, true); else setTimeout(() => at_ === i + 1 || stopIn(c), 450); if (i === n) ready2(seen2(c)); });
   if (n) film.pause(); else if (!reduce && !paused) playFilm().catch(() => {}); phone.setAttribute('aria-label', n === 4 ? 'Back to the start' : 'Next step'); if (talk && !talk.c.mine) talk = null; demo = null; document.getElementById('said').textContent = n ? bits[n - 1].querySelector('h2').getAttribute('aria-label') : ''; reached(); aim(); }
 const jump = n => show(clamp(n, 0, 4));
