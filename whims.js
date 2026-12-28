@@ -397,7 +397,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const 
   const BLUE = KIND.layer(c => { c.scale(KIND.s * 1.9 / 236, KIND.s * 1.9 / 236); paint(c, [[-33, -46], [0, -48], [34, -45], [36, -22], [35, 1], [0, 3], [-31, 1], [-33, -22]], 'sky', 74, 4); });
   const ART = {
     crowd: [420, 100, [who('bubble', 'bubble', 'eager', 48, 56, 78, 1), who('ghost', 'mint', 'wink', 130, 46, 76), who('sun', 'sun', 'glad', 210, 54, 72, 1), who('heart', 'heart', 'shy', 290, 46, 78), who('flower', 'pink', 'glad', 372, 54, 76, 1)]],
-    reachingOut: [345, 190, [who('drop', 'sky', 'calm', 46, 118, 70), who('flower', 'leaf', 'glad', 262, 100, 124, 1)], (c, r) => pen(c, Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [86 + a * 104, 104 - a * 10 + Math.sin(a * TAU * 1.5) * 13]; }), r, 3.2)],
+    sharing: [345, 190, [who('drop', 'sky', 'calm', 46, 118, 70), who('flower', 'leaf', 'glad', 262, 100, 124, 1)], (c, r) => pen(c, Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [86 + a * 104, 104 - a * 10 + Math.sin(a * TAU * 1.5) * 13]; }), r, 3.2)],
     /* the flap is up behind him, and the front of the envelope hides everything below his middle */
     thankYou: [230, 226, [who('cloud', 'gift', 'glad', 115, 126, 128, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], (c, r) => { const flap = [[22, 122], [115, 20], [208, 122]]; shape(c, [...flap, [115, 162]], dark ? '#262930' : '#eceef2'); box4(c, flap, r, 3.8); },
       (c, r) => { const L = [22, 120], F = [115, 160], R = [208, 121], br = [207, 214], bl = [23, 215]; shape(c, [L, F, R, br, bl], page()); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [90, 148]], r, 3.2); box4(c, [br, [140, 148]], r, 3.2); }],
