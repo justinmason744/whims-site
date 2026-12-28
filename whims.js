@@ -137,7 +137,7 @@ class Character {
   face(c, r, joy) { c.translate(this.at.x * this.s, this.at.y * this.s); c.scale(this.at.k, this.at.k); FACE[joy ? this.pose.face : this.look](c, this.s, r, this.w * .85); }
   draw(c, t) {
     const S = this.s * 1.9, b = reduce ? 0 : (Math.floor(t * 5) + this.id) % 3, j = this.joy > 0 || this.held ? 1 : 0, br = this.born, put = (img, dx = 0, dy = 0) => c.drawImage(img, -S / 2 + dx, -S / 2 + dy, S, S);
-    c.save(); c.globalAlpha = this.alpha; c.translate(this.x, this.y + this.foot * this.s); c.rotate(this.rot); const zm = this.zoom || 1; c.scale(zm * (1 + this.sq), zm * (1 - this.sq)); c.translate(0, -this.foot * this.s);
+    c.save(); c.globalAlpha = this.alpha; const go = this.stride || 0; c.translate(this.x, this.y + this.foot * this.s - Math.abs(Math.sin(this.beat || 0)) * this.s * .045 * go); c.rotate(this.rot + Math.sin(this.beat || 0) * .07 * go); const zm = this.zoom || 1; c.scale(zm * (1 + this.sq), zm * (1 - this.sq)); c.translate(0, -this.foot * this.s);
     const line = (a, w) => { c.save(); c.globalAlpha = a * this.alpha; pen(c, this.P.filter((_, i) => i % 2 === 0), rng(1234 + b * 977 + this.seed), w, true, chalk()); c.restore(); };
     if (this.fit < 1) { line(1, 4.2 / zm); c.restore(); return; }
     if (br >= 1) { if (dark) put(this.sheet('paper', j, b)); put(this.wash); put(this.sheet('ink', j, b)); put(this.sheet('face', j, b), this.gx, this.gy); }
@@ -266,6 +266,17 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('touchstart', e => { const t = e.touches[0]; if (e.cancelable && e.touches.length === 1 && onPage(e) && hit(t.clientX, t.pageY)) e.preventDefault(); }, { passive: false }); document.addEventListener('pointerleave', () => { ptr.seen = false; aim(); });
 
 /* ---------- motion ---------- */
+/* Everyone on the grass takes little walks, one at a time. They stay between their neighbors and on their own side of the arrow, and stop for a hand or a conversation. */
+const onGrass = () => !opening && settled && !floodTo && (!small || scrollY + V > H - 160);
+function stroll(c, d) {
+  if (reduce) return; c.rest ??= .6 + Math.random() * 5;
+  const near = ptr.seen && Math.hypot(ptr.x - c.x, ptr.y - c.y) < c.r * 1.7, still = c.leaving || !onGrass() || !c.onGround || c.y + c.foot * c.s < ground() - 4 || near || talk && talk.c === c;
+  if (still) c.go = null;
+  else if (c.go != null) { const left = c.go - c.x; c.walked += d; if (Math.abs(left) < 3 || c.walked > 7) { c.go = null; c.rest = 1.5 + Math.random() * 4; } else c.vx = mix(c.vx, Math.sign(left) * c.s * .62 * clamp(Math.abs(left) / (c.s * .3), .25, 1), Math.min(1, d * 7)); }
+  else if ((c.rest -= d) < 0) { c.rest = .5 + Math.random(); if (!cast.some(q => q.go != null)) { let lo = c.s * .8, hi = W - c.s * .8; if (!small) { if (c.x < W / 2) hi = W / 2 - 70 - c.r; else lo = W / 2 + 70 + c.r; } for (const q of cast) if (q !== c && !q.leaving) { const gap = (c.r + q.r) * 1.5; if (q.x > c.x) hi = Math.min(hi, q.x - gap); else lo = Math.max(lo, q.x + gap); }
+    const to = lo + Math.random() * (hi - lo), far = clamp(to - c.x, -c.s * 2.6, c.s * 2.6); if (hi > lo && Math.abs(far) > c.s * .35) { c.go = c.x + far; c.walked = 0; } } }
+  c.stride = (c.stride || 0) + ((c.go != null ? 1 : 0) - (c.stride || 0)) * Math.min(1, d * 9); if (c.stride < .01) { c.stride = 0; c.beat = 0; } else c.beat = (c.beat || 0) + d * 9;
+}
 function step(d, t) {
   if (opening) open_(d); if (!settled) where();
   for (const c of cast) {
@@ -277,7 +288,7 @@ function step(d, t) {
     /* what you drew stays a while, then fades to leave room for the next one */
     if (!c.leaving && c.alpha < 1) c.alpha = Math.min(1, c.alpha + d / .8);
     if (c.leaving) c.alpha = Math.max(0, c.alpha - d / .7);
-    c.joy = Math.max(0, c.joy - d); const gx = clamp((ptr.x - c.x) / 260, -1, 1) * c.s * .035, gy = clamp((ptr.y - c.y) / 260, -1, 1) * c.s * .03, on = ptr.seen && !c.held ? 1 : 0, look = Math.abs(gx * on - c.gx) + Math.abs(gy * on - c.gy); if (look > .6) shown = -1; c.gx += (gx * on - c.gx) * Math.min(1, d * 8); c.gy += (gy * on - c.gy) * Math.min(1, d * 8);
+    c.joy = Math.max(0, c.joy - d); const gx = clamp((ptr.x - c.x) / 260, -1, 1) * c.s * .035, gy = clamp((ptr.y - c.y) / 260, -1, 1) * c.s * .03, on = ptr.seen && !c.held ? 1 : 0, ahead = c.go != null ? Math.sign(c.go - c.x) * c.s * .035 : gx * on, look = Math.abs(ahead - c.gx) + Math.abs(gy * on - c.gy); if (look > .6) shown = -1; c.gx += (ahead - c.gx) * Math.min(1, d * 8); c.gy += (gy * on - c.gy) * Math.min(1, d * 8);
     const foot = c.foot * c.s;
     if (c.held) { const nx = mix(c.x, c.tx, Math.min(1, d * 18)), ny = mix(c.y, c.ty, Math.min(1, d * 18)); c.vx = mix(c.vx, (nx - c.x) / d, .4); c.vy = mix(c.vy, (ny - c.y) / d, .4); c.x = nx; c.y = ny; c.rot += (clamp(c.vx / 1600, -.5, .5) - c.rot) * Math.min(1, d * 10); c.onGround = false; continue; }
     if (c.fly) { c.fly[1] += d; const u = clamp(c.fly[1] / c.fly[2]); c.zoom = mix(c.fly[0], 1, u * u * (3 - 2 * u)); if (u >= 1) { c.fly = null; c.zoom = 1; c.vx = 0; } }
@@ -286,7 +297,8 @@ function step(d, t) {
     if (c.y + foot >= floor) { c.y = floor - foot; if (c.toss) landed(c); if (c.vy > 130) { c.vsq = Math.min(7, c.vy / 160); c.vy *= c.perch ? -.16 : -.42; if (c.perch) { c.vr = 0; c.vx *= .2; c.vsq = Math.min(4, c.vsq); } else c.vr = c.vx * .0008; } else { c.vy = 0; c.onGround = true; } c.vx *= Math.pow(c.vy ? .2 : .004, d); }
     const edge = c.s * (small ? .6 : .74); if (c.x < edge) { c.x = edge; if (c.vx < -160) c.vsq = 3; c.vx = Math.abs(c.vx) * .6; c.vr = c.vx * .0006; } if (c.x > W - edge) { c.x = W - edge; if (c.vx > 160) c.vsq = 3; c.vx = -Math.abs(c.vx) * .6; c.vr = c.vx * .0006; }
     c.vr = clamp(c.vr, -.12, .12); c.rot = clamp(c.rot + c.vr * d * 60, -.8, .8); c.vr *= Math.pow(.02, d); c.rot += -c.rot * Math.min(1, d * 6); c.vsq += (-c.sq * 320 - c.vsq * 20) * d; c.sq = clamp(c.sq + c.vsq * d, -.14, .16);
-    if (!reduce && (c.nextHop -= d) < 0) { c.nextHop = 4 + Math.random() * 9; if (floodTo) { c.nextHop = .4 + Math.random() * .5; c.hop(170 + Math.random() * 190); } else if (c.onGround) sway(c); }
+    stroll(c, d);
+    if (!reduce && (c.nextHop -= d) < 0 && c.go == null) { c.nextHop = 4 + Math.random() * 9; if (floodTo) { c.nextHop = .4 + Math.random() * .5; c.hop(170 + Math.random() * 190); } else if (c.onGround) sway(c); }
   }
   /* solid to each other: anyone overlapping is moved straight apart, a few times over so a crowd settles too */
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < cast.length; i++) for (let k = i + 1; k < cast.length; k++) { const a = cast[i], b = cast[k]; if (a.wait || b.wait || a.leaving || b.leaving || Math.abs(a.y - b.y) > (a.r + b.r) * 1.15) continue;
@@ -342,7 +354,7 @@ function pose(t) { const down = kind !== 'point' || t > lifted + .06 ? 0 : t < p
 
 /* ---------- one frame: nothing is drawn unless something moved, and then only where it was and where it is ---------- */
 let last = 0;
-const moving = c => c.wait > 0 || c.alpha < 1 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
+const moving = c => c.wait > 0 || c.go != null || c.stride > 0 || c.alpha < 1 || c.born < 1 || c.held || c.leaving || !c.onGround || Math.abs(c.vx) > 3 || Math.abs(c.vsq) > .04 || Math.abs(c.rot) > .004;
 const around = (p, m) => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of p) { l = Math.min(l, q[0]); r = Math.max(r, q[0]); t = Math.min(t, q[1]); b = Math.max(b, q[1]); } return [l - m, t - m, r - l + m * 2, b - t + m * 2]; };
 function frame(ms) {
   requestAnimationFrame(frame); if (paused) { pose(ms / 1000); return; }
@@ -581,11 +593,13 @@ stages.forEach(s => s.el.parentElement.addEventListener('click', () => { const q
 
 /* ---------- moving between sections ---------- */
 const sts = [...how.querySelectorAll('.st')], clips = [...phone.querySelectorAll('.clip')], reached = () => { const n = !!at_; cta.inert = !n || small; document.body.classList.toggle('away', n && !small); };
-function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; cueHint(0); copy.inert = !!n; hint.inert = n === 4; hint.setAttribute('aria-label', n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
+function show(n) { if (n === at_) return; const was = at_; at_ = n; document.body.dataset.step = n; cueHint(0); copy.inert = !!n; hint.setAttribute('aria-label', n === 4 ? 'Back to top' : n ? 'Next step' : 'See how it works'); bits.forEach((p, i) => { const on = i === n - 1; p.classList.toggle('on', on); p.classList.toggle('past', i < n - 1); p.inert = !on; const el = p.querySelector('.act'); if (on) cue2(el, true); else setTimeout(() => at_ === i + 1 || cue2(el, false), 450); }); dots.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); { const d = document.getElementById('dots'); d.classList.toggle('up', n < was); d.style.setProperty('--at', n); }
   clips.forEach((c, i) => { const on = i === n - 1; c.classList.toggle('on', on); if (on) playIn(c, true); else setTimeout(() => at_ === i + 1 || stopIn(c), 450); if (i === n) ready2(seen2(c)); });
-  if (n) film.pause(); else if (!reduce && !paused) playFilm().catch(() => {}); phone.setAttribute('aria-label', n === 4 ? 'Back to the start' : 'Next step'); if (talk && !talk.c.mine) talk = null; demo = null; document.getElementById('said').textContent = n ? bits[n - 1].querySelector('h2').getAttribute('aria-label') : ''; reached(); aim(); }
+  if (n) film.pause(); else if (!reduce && !paused) playFilm().catch(() => {}); phone.setAttribute('aria-label', n === 4 ? 'Back to top' : 'Next step'); if (talk && !talk.c.mine) talk = null; demo = null; document.getElementById('said').textContent = n ? bits[n - 1].querySelector('h2').getAttribute('aria-label') : ''; reached(); aim(); }
 const jump = n => show(clamp(n, 0, 4));
-onward = () => { if (small) how.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); else jump((at_ + 1) % 5); };
+/* going on from the last page starts over at the first */
+const turn = d => jump(d > 0 && at_ === 4 ? 0 : at_ + d);
+onward = () => { if (small) how.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); else turn(1); };
 [cta, document.getElementById('end')].forEach(b => b.addEventListener('click', () => { goHome(); setTimeout(toJoin, small ? 0 : 60); }));
 document.querySelectorAll('.fact').forEach(b => b.addEventListener('click', () => readStudy(b.dataset.study)));
 hint.addEventListener('click', () => onward()); dots.forEach((b, i) => b.addEventListener('click', () => jump(i)));
@@ -594,13 +608,18 @@ away = () => !small && !!at_; goHome = () => { if (at_) jump(0); };
   const free = e => !small && loaded && !paused && !(e.target.closest && e.target.closest('dialog'));
   /* a move that comes too soon waits its turn, and only the latest one is kept */
   const REST = 420, flick = flicks(); let went = -9999, next = 0, wheeled = -9999;
-  const go = d => { clearTimeout(next); const left = REST - (performance.now() - went); if (left > 0) { next = setTimeout(() => go(d), left); return; } went = performance.now(); jump(at_ + d); };
+  const go = d => { clearTimeout(next); const left = REST - (performance.now() - went); if (left > 0) { next = setTimeout(() => go(d), left); return; } went = performance.now(); turn(d); };
   addEventListener('wheel', e => { if (e.ctrlKey || !free(e)) return; e.preventDefault(); const by = e.deltaY * (e.deltaMode ? 24 : 1), gap = e.timeStamp - wheeled; if (!by) return; wheeled = e.timeStamp;
     /* a mouse wheel's click is a whole step, however few pixels it reports */
     const click = gap > 90 && (e.deltaMode || e.wheelDeltaY && e.wheelDeltaY % 120 === 0 && Math.abs(e.wheelDeltaY) !== Math.abs(by) * 3), moved = flick(by, e.timeStamp), d = click ? Math.sign(by) : moved; if (d) go(d); }, { passive: false });
-  let from2 = null; addEventListener('touchstart', e => { from2 = free(e) && !held ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchend', e => { if (from2 === null) return; const by = from2 - e.changedTouches[0].clientY; from2 = null; if (Math.abs(by) > 44) jump(at_ + Math.sign(by)); }, { passive: true });
-  addEventListener('keydown', e => { if (!free(e) || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input') || e.key === ' ' && e.target.matches(':focus-visible') && e.target.closest('button,a,[role=button]')) return; const to = { PageDown: at_ + 1, ArrowDown: at_ + 1, PageUp: at_ - 1, ArrowUp: at_ - 1, Home: 0, End: 4, ' ': at_ + (e.shiftKey ? -1 : 1) }[e.key]; if (to === undefined) return; e.preventDefault(); if (!e.repeat) jump(to); });
+  let from2 = null; addEventListener('touchstart', e => { from2 = free(e) && !held ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchend', e => { if (from2 === null) return; const by = from2 - e.changedTouches[0].clientY; from2 = null; if (Math.abs(by) > 44) turn(Math.sign(by)); }, { passive: true });
+  addEventListener('keydown', e => { if (!free(e) || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input') || e.key === ' ' && e.target.matches(':focus-visible') && e.target.closest('button,a,[role=button]')) return; const by = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key], to = { Home: 0, End: 4 }[e.key]; if (by === undefined && to === undefined) return; e.preventDefault(); if (e.repeat) return; if (by) turn(by); else jump(to); });
 }
+/* on a phone, pulling up once more when the page has already ended goes back to the top. It waits for the page to stop bouncing, or the browser drops the scroll */
+{ const top = () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }), ended = () => scrollY + innerHeight >= root.scrollHeight - 3; let from = null;
+  document.getElementById('again').addEventListener('click', top);
+  addEventListener('touchstart', e => { from = small && loaded && !paused && !held && e.touches.length === 1 && !e.target.closest('dialog') && ended() ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchend', e => { if (from !== null && !held && !stroke && from - e.changedTouches[0].clientY > 60) setTimeout(() => ended() && top(), 380); from = null; }, { passive: true }); }
 { let was = small; addEventListener('resize', () => { if (small !== was) { if (small) show(0); else sts.forEach(s => { cue2(s.querySelector('.act'), false); }); was = small; } how.inert = !small; reached(); stages.forEach(s => { if (s.on && reduce) act(s, SCENES[s.i].still); }); }); }
 document.getElementById('sheet').addEventListener('close', () => setTimeout(() => { const f = document.activeElement; if (!small && !sheet.open && (f === document.body || f.closest('#links'))) more.focus({ preventScroll: true }); if (away()) film.pause(); playing.forEach(el => playIn(el)); }, 60));
 how.inert = !small;

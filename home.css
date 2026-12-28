@@ -81,7 +81,7 @@ footer.open{visibility:visible;opacity:1;transform:none;transition-delay:0s}
 footer a{display:flex;align-items:center;min-height:44px;padding:0 var(--space-6);color:inherit}
 footer a>*{pointer-events:none}
 footer a:first-child{padding-top:var(--space-2)}
-footer a:last-child{padding-bottom:var(--space-2)}
+footer a:last-of-type{padding-bottom:var(--space-2)}
 footer a:active{background:var(--soft)}
 /* covers the page while the menu is open, so a tap outside only closes it */
 #shade{position:fixed;inset:0;z-index:4;display:none}
@@ -272,7 +272,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   .holding footer a{opacity:.15}
   html.held{overflow:hidden;overscroll-behavior:none}
   footer{position:relative;right:auto;top:auto;min-width:0;align-items:flex-start;overflow:visible;margin-top:var(--space-8);padding:0 var(--space-5) 7.25rem;background:none;border-radius:0;box-shadow:none;font-size:var(--type-large);visibility:visible;opacity:1;transform:none;transition:none;z-index:4}
-  footer a,footer a:first-child,footer a:last-child{min-height:46px;padding:0}
+  footer a,footer a:first-child,footer a:last-of-type{min-height:46px;padding:0}
   footer a:active{background:none;opacity:.55}
   #front{position:absolute;inset:0 0 auto}
   #stage{position:absolute;inset:0 0 auto;height:calc(100dvh + 140px)}
@@ -315,7 +315,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 /* the words are drawn as shapes, so the line under them is a border */
 .found{padding-bottom:var(--space-1);border-bottom:1px dotted currentColor}
 @media(hover:hover){.fact:hover{color:var(--ink)}.fact:hover .found{border-bottom-style:solid}#hint:hover{color:var(--ink)}}
-#dots,#hint,.bit,#cta,#end{display:none}
+#dots,#hint,.bit,#cta,#end,#again{display:none}
 @media(min-width:720px){
   #cta{display:grid;position:fixed;top:12px;right:calc(var(--edge) + 150px);height:40px;padding:0 var(--space-4);border-radius:var(--round-control);z-index:5;opacity:0;pointer-events:none;transition:opacity var(--quick),background-color var(--calm)}
   .away #cta{opacity:1;pointer-events:auto}.joined #cta{opacity:0;pointer-events:none}
@@ -324,9 +324,10 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   #copy{transition:opacity var(--soon),transform var(--calm) var(--glide)}
   /* in the middle, just above the hills, so it reads as "keep going" */
   #hint{position:absolute;left:50%;bottom:calc(var(--hills)*.92);transform:translateX(-50%);display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--type-body);color:var(--quiet);opacity:0;transition:opacity var(--soon),color var(--quick);z-index:4}
-  body:not(.cued) #hint{pointer-events:none}.cued #hint,#hint:focus-visible{opacity:1}body[data-step="4"] #hint,.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
-  /* past the first page only the arrow is left, faint, for as long as there's more below */
-  #hint span,#hint .chev{transition:opacity var(--soon)}#hint .chev{opacity:.6}body:not([data-step="0"]) #hint span{opacity:0}
+  body:not(.cued) #hint{pointer-events:none}.cued #hint,#hint:focus-visible{opacity:1}.joined #hint{opacity:0;pointer-events:none;transition-delay:0s}
+  /* past the first page only the arrow is left, faint; on the last one it turns round and leads back to the top */
+  #hint span{grid-area:1/1}#hint .chev{grid-area:2/1}#hint .again,body[data-step="4"] #hint .again{opacity:0}body[data-step="4"] #hint .again{opacity:1}body[data-step="4"] #hint .chev{rotate:180deg}
+  #hint span,#hint .chev{transition:opacity var(--soon),rotate var(--calm) var(--glide)}#hint .chev{opacity:.6}body:not([data-step="0"]) #hint span{opacity:0}
   .settled #hint .chev{animation:nod 2.6s ease-in-out infinite}@keyframes nod{0%,55%,100%{transform:none}72%{transform:translateY(5px)}}
   .bit{position:absolute;left:var(--edge);top:47.6vh;display:grid;justify-items:start;opacity:0;pointer-events:none;transform:translateY(calc(-50% + 44px));transition:opacity var(--quick),transform var(--calm) var(--glide)}
   .bit.past{transform:translateY(calc(-50% - 44px))}
@@ -349,6 +350,7 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   .st .play{width:min(74vw,290px);margin:0 0 var(--space-4) -12px}
   .st h2{font-size:var(--type-step);line-height:1.18}.st .fact{margin-top:var(--space-2);font-size:var(--type-body);min-height:44px}
   #end{display:grid;justify-self:start;height:50px;margin-top:-20px}
+  #again{display:flex;align-items:center;gap:var(--space-2);min-height:46px;font-size:var(--type-body);color:var(--quiet);touch-action:manipulation}#again .chev{rotate:180deg}#again:active{opacity:.55}
 }
 
 /* ---------- moving between the sheets without closing them ---------- */
