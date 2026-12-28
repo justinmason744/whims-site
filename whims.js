@@ -591,8 +591,8 @@ const SHOWS = [[['ghost', 'mint', 'joy', 84], ['sun', 'sun', 'glad', 80], ['bubb
 /* both arms up, holding something overhead */
 const HOLD = { rest: [[1, 1.2, .16, -.03], [-1, 1.94, .16, .03]], joy: [[1, -1.3, .5, .03], [-1, -1.84, .5, -.03]] };
 const SAID = [['Proud!', 'neat'], ['Happy!', 'bouncy'], ['SILLY', 'loud'], ['Calm', 'airy'], ['lucky', 'quick'], ['Loved', 'neat']].map(a => script(...a));
-/* hop together, one after another, a turn in the air, a sway, then the two outside and the one between */
-const CHEERS = [(t, i) => ({ up: bounce(t, .38) }), (t, i) => ({ up: bounce(t, .38 + i * .16, 15) + bounce(t, 1.5 + i * .16, 9) }), (t, i) => ({ up: bounce(t, .38 + i * .08, 20), tilt: ease(t, .38 + i * .08, .8 + i * .08) * TAU * (i % 2 ? -1 : 1) }), (t, i, on) => ({ tilt: on ? Math.sin((t - .4) * 5) * .13 * clamp((3.3 - t) * 3) : 0 }), (t, i) => ({ up: bounce(t, i % 2 ? .72 : .38, 14) + bounce(t, i % 2 ? 1.4 : 1.06, 14) })];
+/* hop together, one after another, a sway, then the two outside and the one between */
+const CHEERS = [(t, i) => ({ up: bounce(t, .38) }), (t, i) => ({ up: bounce(t, .38 + i * .16, 15) + bounce(t, 1.5 + i * .16, 9) }), (t, i, on) => ({ tilt: on ? Math.sin((t - .4) * 5) * .13 * clamp((3.3 - t) * 3) : 0 }), (t, i) => ({ up: bounce(t, i % 2 ? .72 : .38, 14) + bounce(t, i % 2 ? 1.4 : 1.06, 14) })];
 /* every scene loops, and each time round is another turn. `next` is where a tap picks the following turn up from; without one, a tap just makes them cheer (`p` is seconds since) */
 const SCENES = [
   /* the same whim comes out of all three of them. Each turn is another day: other people, another whim, another way of cheering */
