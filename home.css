@@ -133,6 +133,18 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 [data-theme=dark] .joined :is(#thanks,#brand,#more,#soon){color:var(--night);--ink:var(--night);--quiet:var(--night-soft)}
 [data-theme=dark] .joined #soon{background:var(--haze);box-shadow:none}
 
+/* ---------- once Whims is out: the App Store first, the newsletter quietly under it ---------- */
+/* Apple's own badge, untouched, in black by day and white by night */
+.store{display:block;width:max-content;position:relative;z-index:4}
+.store img{display:block;height:54px;width:auto}
+.store .night,[data-theme=dark] .store .day{display:none}[data-theme=dark] .store .night{display:block}
+#copy .store{margin-top:clamp(var(--space-4),2.8vh,var(--space-7));opacity:0;transition:opacity var(--arrive) .15s}.ready #copy .store{opacity:1}
+.out form{margin-top:var(--space-5);padding:var(--space-1);background:var(--soft);box-shadow:none}
+.out input[type=email]{width:248px;height:40px}
+.out form button{height:40px;padding:0 var(--space-4);background:none;color:var(--ink)}
+.end .store{margin-top:var(--space-4)}
+#about{display:none}
+
 /* ---------- the phone ---------- */
 #phone{width:var(--w);aspect-ratio:434/906;border-radius:calc(var(--w)*.172);padding:calc(var(--w)*.031);background:var(--case)}
 #phone{--w:min(32.5vh,26vw,520px);position:absolute;left:calc(var(--edge) + var(--in)*.79);top:calc(var(--middle) - var(--w)*1.044);margin-left:calc(var(--w)/-2);box-shadow:inset 0 0 0 calc(var(--w)*.0045) var(--frame-1),inset 0 0 0 calc(var(--w)*.011) var(--frame-2),inset 0 0 0 calc(var(--w)*.0145) var(--frame-3),var(--shadow-phone);z-index:2;opacity:0;pointer-events:none;transition:opacity var(--arrive) .15s}
@@ -209,7 +221,8 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
 .src a{color:var(--quiet);text-decoration:underline dotted;text-underline-offset:4px;padding:var(--space-2) 0}
 .end{display:grid;justify-items:center;text-align:center;gap:var(--space-3);padding-top:var(--space-3)}
 .text .end canvas.art{margin:0}
-.list{margin-top:var(--space-5);background:var(--soft);box-shadow:none}
+/* the page's own box waits for the page to arrive; this one is already there */
+.list,.out .list{margin-top:var(--space-5);opacity:1;background:var(--soft);box-shadow:none}
 .list button{font-weight:500}
 .text .list+.note{min-height:22px;font-size:var(--type-body);color:var(--wrong)}
 .text article h1{margin-bottom:var(--space-3)}
@@ -261,6 +274,8 @@ form.here{animation:here .9s .25s cubic-bezier(.3,1.4,.5,1)}
   .from-left{left:var(--space-5)}.from-right{right:calc(var(--space-5) - var(--sky-room))}
   #brand{gap:var(--space-1)}
   #more{display:none}
+  #about{height:var(--target);padding:0 var(--space-3);display:grid;place-items:center;font-size:var(--type-body);color:var(--ink);pointer-events:auto;opacity:0;transition:opacity var(--arrive) .3s}.ready #about{opacity:1}.joined #about{opacity:0}
+  .out input[type=email]{width:0}
 
   main{position:relative;inset:auto;height:auto;padding:var(--header) var(--space-5) 0}
   #copy{position:relative;left:auto;top:auto;transform:none}

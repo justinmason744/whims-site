@@ -12,6 +12,8 @@ const TYPE = window.WHIMS_TYPE, reduce = matchMedia('(prefers-reduced-motion: re
 const lettering = l => l.g.map(([k, x]) => `<path transform="translate(${x})" d="${TYPE.glyphs[k]}"/>`).join('');
 const outline = l => { if (!l.p2) { l.p2 = new Path2D(); l.g.forEach(([k, x]) => l.p2.addPath(new Path2D(TYPE.glyphs[k]), new DOMMatrix([1, 0, 0, 1, x, 0]))); } return l.p2; };
 function setType(root = document) { root.querySelectorAll('[data-type]').forEach(el => { const lines = TYPE[el.dataset.type], lead = +(el.dataset.lead || 1.14) * 1000, w = Math.max(...lines.map(l => l.w)), mid = el.dataset.align !== 'left'; el.innerHTML = `<svg viewBox="-20 -900 ${w + 40} ${lead * (lines.length - 1) + 1180}" style="width:${(w + 40) / 1000}em" aria-hidden="true">${lines.map((l, i) => `<g transform="translate(${mid ? (w - l.w) / 2 : 0} ${i * lead})">${lettering(l)}</g>`).join('')}</svg>`; if (!mid) { const v = el.firstChild, x = Math.min(...[...v.children].map(g => g.getBBox().x)); v.style.setProperty('--bear', -(20 + x) / 1000 + 'em'); } }); }
+/* true once Whims is on the App Store: see LAUNCHED in site.py */
+const OUT = document.body.classList.contains('out');
 const INK = '#15161a', TAU = Math.PI * 2;
 /* the line's wobble, the same as the app's: redraws a second, and how far a point wanders as a share of the line's width */
 const BOIL = 3, WANDER = .3, STIR = .6;
@@ -519,7 +521,7 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const 
 
 /* ---------- the list ---------- */
 const input = form.querySelector('input[type=email]'), note = document.getElementById('note'), tell = m => { note.textContent = m; };
-function hooray() { if (small) scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); document.body.classList.add('joined'); document.getElementById('status').textContent = "You're on the list. We'll email you when Whims is ready."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; document.body.classList.remove('joined'); form.reset(); }, 4400); }
+function hooray() { if (small) scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); document.body.classList.add('joined'); document.getElementById('status').textContent = OUT ? "You're subscribed. We'll email you when there's news." : "You're on the list. We'll email you when Whims is ready."; floodTo = 1; talk = null; cast.forEach((c, i) => { c.joy = 7; setTimeout(() => c.hop(640), 250 + i * 90); }); setTimeout(() => { floodTo = 0; document.body.classList.remove('joined'); form.reset(); }, 4400); }
 /* the same box on the page and at the end of the sheet */
 async function join(f, tell, done) { tell(''); const field = f.querySelector('input[type=email]'), email = field.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { tell('Check your email address.'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); field.focus(); return; }
   if (f.website.value || f.classList.contains('busy')) return; f.classList.add('busy');
@@ -667,7 +669,7 @@ const jump = n => show(clamp(n, 0, 4));
 /* going on from the last page starts over at the first */
 const turn = d => jump(d > 0 && at_ === 4 ? 0 : at_ + d);
 onward = () => { if (small) how.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); else turn(1); };
-[cta, document.getElementById('end')].forEach(b => b.addEventListener('click', () => { goHome(); setTimeout(toJoin, small ? 0 : 60); }));
+if (!OUT) [cta, document.getElementById('end')].forEach(b => b.addEventListener('click', () => { goHome(); setTimeout(toJoin, small ? 0 : 60); }));
 document.querySelectorAll('.fact').forEach(b => b.addEventListener('click', () => readStudy(b.dataset.study)));
 hint.addEventListener('click', e => { if (e.detail && tookTap) return; onward(); }); dots.forEach((b, i) => b.addEventListener('click', () => jump(i)));
 away = () => !small && !!at_; goHome = () => { if (at_) jump(0); };
