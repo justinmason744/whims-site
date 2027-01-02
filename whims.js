@@ -13,6 +13,8 @@ const lettering = l => l.g.map(([k, x]) => `<path transform="translate(${x})" d=
 const outline = l => { if (!l.p2) { l.p2 = new Path2D(); l.g.forEach(([k, x]) => l.p2.addPath(new Path2D(TYPE.glyphs[k]), new DOMMatrix([1, 0, 0, 1, x, 0]))); } return l.p2; };
 function setType(root = document) { root.querySelectorAll('[data-type]').forEach(el => { const lines = TYPE[el.dataset.type], lead = +(el.dataset.lead || 1.14) * 1000, w = Math.max(...lines.map(l => l.w)), mid = el.dataset.align !== 'left'; el.innerHTML = `<svg viewBox="-20 -900 ${w + 40} ${lead * (lines.length - 1) + 1180}" style="width:${(w + 40) / 1000}em" aria-hidden="true">${lines.map((l, i) => `<g transform="translate(${mid ? (w - l.w) / 2 : 0} ${i * lead})">${lettering(l)}</g>`).join('')}</svg>`; if (!mid) { const v = el.firstChild, x = Math.min(...[...v.children].map(g => g.getBBox().x)); v.style.setProperty('--bear', -(20 + x) / 1000 + 'em'); } }); }
 const INK = '#15161a', TAU = Math.PI * 2;
+/* the line's wobble, the same as the app's: redraws a second, and how far a point wanders as a share of the line's width */
+const BOIL = 3, WANDER = .3, STIR = .6;
 /* light or dark: whatever the device says, until someone taps the box */
 const root = document.documentElement; let dark = root.dataset.theme === 'dark', plain = INK, wide = 0;
 const chalk = () => dark ? '#eceef2' : INK;
@@ -26,6 +28,8 @@ const PAL = {
   pink: ['#B5179E', '#E14FC4', '#F49BE0', '#FBD5F2'], leaf: ['#2B8A3E', '#51C06A', '#A3E2A8', '#DDF5DD'], sky: ['#1971C2', '#4DA3F0', '#A5D2FA', '#DCEEFE']
 };
 const rng = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+/* a line redrawn: every number stays near the first drawing's own, as in the app (InkRandom in Pen.swift), so it wobbles without leaping about */
+const wobbly = (seed, b, far) => { const a = rng(seed), q = rng(seed + b * far), r = () => { const s = a(); return s + (q() - s) * STIR; }; r.steady = () => { q(); return a(); }; return r; };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, easeOut = v => 1 - Math.pow(1 - v, 3);
 const can = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
@@ -37,8 +41,8 @@ function flat(p) { const n = p.length; if (n < 3) return p.slice(); const out = 
     for (let k = 1; k <= 6; k++) { const u = k / 6, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, d = u * u; out.push([a * cur[0] + b * q[0] + d * e[0], a * cur[1] + b * q[1] + d * e[1]]); } cur = e; }
   out.push(p[n - 1]); return out; }
 function pen(c, pts, r, w, closed, col = plain) {
-  const J = w * .55, j = pts.map(p => [p[0] + (r() - .5) * J, p[1] + (r() - .5) * J]);
-  if (closed) { const n = j.length; if (r() < .6) { j.push([j[0][0] + (r() - .5) * w * .9, j[0][1] + (r() - .5) * w * .9]); const a = j[0], b = j[1]; j.push([a[0] + (b[0] - a[0]) * .5 + w * .5, a[1] + (b[1] - a[1]) * .5 + w * .5]); }
+  const J = w * WANDER, j = pts.map(p => [p[0] + (r() - .5) * J, p[1] + (r() - .5) * J]);
+  if (closed) { const n = j.length; if ((r.steady || r)() < .6) { j.push([j[0][0] + (r() - .5) * w * .9, j[0][1] + (r() - .5) * w * .9]); const a = j[0], b = j[1]; j.push([a[0] + (b[0] - a[0]) * .5 + w * .5, a[1] + (b[1] - a[1]) * .5 + w * .5]); }
     else j.push([j[n - 1][0] * .4 + j[0][0] * .6, j[n - 1][1] * .4 + j[0][1] * .6]); }
   const P = flat(j), ph = r() * 6, ph2 = r() * 6; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col;
   for (let i = 1; i < P.length; i++) { c.lineWidth = Math.max(.8, w * (.84 + .34 * Math.sin(i * .11 + ph) + .1 * Math.sin(i * .5 + ph2))) + wide; c.beginPath(); c.moveTo(...P[i - 1]); c.lineTo(...P[i]); c.stroke(); } }
@@ -102,6 +106,10 @@ const FACE = {
   grin(c, s, r, w) { dot(c, -s * .1, -s * .02, s * .04, r); dot(c, s * .1, -s * .02, s * .034, r); mouth(c, [[-s * .13, s * .06], [0, s * .085], [s * .13, s * .055], [s * .07, s * .19], [-s * .06, s * .195]], r, w, [0, s * .165, s * .05]); },
   swoon(c, s, r, w) { curve(c, -s * .15, -s * .01, -s * .1, s * .035, -s * .055, -s * .01, r, w); curve(c, s * .055, -s * .01, s * .1, s * .035, s * .15, -s * .01, r, w); curve(c, -s * .07, s * .08, 0, s * .165, s * .07, s * .08, r, w); blush(c, -s * .2, s * .07, s * .06); blush(c, s * .2, s * .07, s * .06); },
   laugh(c, s, r, w) { pen(c, [[-s * .16, -s * .05], [-s * .07, -s * .01], [-s * .155, s * .03]], r, w); pen(c, [[s * .16, -s * .05], [s * .07, -s * .01], [s * .155, s * .03]], r, w); mouth(c, [[-s * .09, s * .07], [s * .1, s * .06], [s * .06, s * .185], [-s * .04, s * .18]], r, w, [s * .01, s * .155, s * .04]); },
+  laughing(c, s, r, w) { [-1, 1].forEach(d => curve(c, d * s * .115 - s * .055, -s * .02, d * s * .115, -s * .1, d * s * .115 + s * .055, -s * .02, r, w)); mouth(c, [[-s * .12, s * .045], [0, s * .055], [s * .12, s * .045], [s * .075, s * .18], [0, s * .205], [-s * .075, s * .18]], r, w, [0, s * .18, s * .06]); },
+  giddy(c, s, r, w) { [-1, 1].forEach(d => pen(c, [[d * s * .145, -s * .035], [d * s * .06, 0], [d * s * .145, s * .03]], r, w)); mouth(c, [[-s * .1, s * .065], [s * .1, s * .065], [s * .05, s * .19], [-s * .05, s * .19]], r, w, [0, s * .16, s * .042]); blush(c, -s * .2, s * .07, s * .05); blush(c, s * .2, s * .07, s * .05); },
+  proud(c, s, r, w) { [-1, 1].forEach(d => { pen(c, [[d * s * .155, -s * .085], [d * s * .1, -s * .11], [d * s * .05, -s * .095]], r, w * .85); curve(c, d * s * .1 - s * .045, -s * .015, d * s * .1, s * .026, d * s * .1 + s * .045, -s * .015, r, w); }); curve(c, -s * .11, s * .065, 0, s * .218, s * .11, s * .065, r, w); },
+  relieved(c, s, r, w) { [-1, 1].forEach(d => curve(c, d * s * .1 - s * .045, -s * .01, d * s * .1, s * .034, d * s * .1 + s * .045, -s * .01, r, w)); curve(c, -s * .06, s * .09, 0, s * .148, s * .06, s * .09, r, w); },
   joy(c, s, r, w) { curve(c, -s * .15, 0, -s * .105, -s * .05, -s * .06, 0, r, w); curve(c, s * .06, 0, s * .105, -s * .05, s * .15, 0, r, w); mouth(c, [[-s * .1, s * .06], [s * .1, s * .055], [s * .05, s * .18], [-s * .05, s * .18]], r, w, [0, s * .15, s * .04]); blush(c, -s * .21, s * .07, s * .045); blush(c, s * .21, s * .07, s * .045); }
 };
 const FACES = ['glad', 'eager', 'shy', 'wink', 'brave', 'calm', 'whistle', 'unsure'];
@@ -131,24 +139,26 @@ class Character {
     this.wash = this.layer(c => paint(c, P, this.pal, s, this.seed));
     this.inks = [[], []]; this.papers = [[], []]; this.looks = [[], []]; }
   /* each drawing is made the first time it's needed */
-  sheet(kind, j, b) { const set = kind === 'ink' ? this.inks[j] : kind === 'paper' ? this.papers[j] : this.looks[j]; return set[b] || (set[b] = this.layer(c => { const r = rng(1234 + b * 977 + this.seed); kind === 'ink' ? this.ink(c, r, j, 1) : kind === 'paper' ? this.paper(c, r, j, 1) : this.face(c, r, j); })); }
-  ink(c, r, joy, g) { const { s, w, P, hand: h } = this, st = Math.max(1, Math.round(P.length / 18)), y = h.y * s;
+  sheet(kind, j, b) { const set = kind === 'ink' ? this.inks[j] : kind === 'paper' ? this.papers[j] : this.looks[j]; return set[b] || (set[b] = this.layer(c => { const r = wobbly(1234 + this.seed, b, 977); kind === 'ink' ? this.ink(c, r, j, 1) : kind === 'paper' ? this.paper(c, r, j, 1) : this.face(c, r, j); })); }
+  ink(c, r, joy, g) { const { s, w, P, hand: h } = this, st = Math.max(1, Math.round(P.length / (this.body ? 18 : this.through || 30))), y = h.y * s;
     if (this.body === 'sun') for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + .15, q = s * .45, z = s * (.45 + (.1 + (i % 2) * .05) * g); if (g > .05) pen(c, [[Math.cos(a) * q, Math.sin(a) * q], [Math.cos(a) * (q + z) / 2, Math.sin(a) * (q + z) / 2], [Math.cos(a) * z, Math.sin(a) * z]], r, w * .9); }
     pen(c, P.filter((_, i) => i % st === 0), r, w, true);
     if (this.body === 'gift') { pen(c, [[-s * .35, -s * .13], [s * .35, -s * .12]], r, w * .9); pen(c, [[0, -s * .3], [0, -s * .13]], r, w * .85); [-1, 1].forEach(d => pen(c, [[0, -s * .31], [d * s * .11, -s * .46], [d * s * .19, -s * .38], [d * s * .02, -s * .31]], r, w * .8, true)); }
     if (this.pose.legs) [-1, 1].forEach(d => { const x = this.under + d * .1, near = this.pts.filter(p => Math.abs(p[0] - x) < .08 && p[1] > 0).map(p => p[1]), y0 = (near.length ? Math.max(...near) : this.low) - .005, y1 = y0 + (this.foot - .01 - y0) * g; if (g > .2) pen(c, [[x * s, y0 * s], [(x + d * .01) * s, (y0 + y1) / 2 * s], [x * s, y1 * s], [(x + d * .07) * s, (y1 - .004) * s]], r, w); });
+    if (this.pose.run && g > .2) { const at = d => { const x = this.under + d * .085, near = this.pts.filter(p => p[1] > h.y).reduce((a, b) => Math.abs(a[0] - x) < Math.abs(b[0] - x) ? a : b); return [x, near[1]]; }, [L, R] = [at(-1), at(1)], y0 = Math.max(L[1], R[1]), go = p => pen(c, p.map(q => [q[0] * s, q[1] * s]), r, w);
+      go([[L[0], y0 - .01], [L[0] - .07, y0 + .09], [L[0] - .22, y0 + .08]]); go([[L[0] - .22, y0 + .08], [L[0] - .215, y0 + .12], [L[0] - .21, y0 + .155]]); go([[R[0], y0 - .01], [R[0] + .11, y0 + .05], [R[0] + .09, y0 + .18]]); go([[R[0] + .09, y0 + .18], [R[0] + .13, y0 + .18], [R[0] + .17, y0 + .18]]); }
     (joy ? this.pose.joy : this.pose.rest).forEach(([side, a, l, b]) => arm(c, (side > 0 ? h.r : h.l) * s, y, a, l * s, b * s, r, w, s, g)); }
   paper(c, r, joy, g) { cutout(c, this.P, this.s); inColor('#f6f7f9', Math.max(4, this.s * .06), () => this.ink(c, r, joy, g)); }
   face(c, r, joy) { c.translate(this.at.x * this.s, this.at.y * this.s); c.scale(this.at.k, this.at.k); FACE[joy ? this.pose.face : this.look](c, this.s, r, this.w * .85); }
   draw(c, t) {
-    const S = this.s * 1.9, b = reduce ? 0 : (Math.floor(t * 5) + this.id) % 3, j = this.joy > 0 || this.held ? 1 : 0, br = this.born, put = (img, dx = 0, dy = 0) => c.drawImage(img, -S / 2 + dx, -S / 2 + dy, S, S);
+    const S = this.s * 1.9, b = reduce ? 0 : (Math.floor(t * BOIL) + this.id) % 3, j = this.joy > 0 || this.held ? 1 : 0, br = this.born, put = (img, dx = 0, dy = 0) => c.drawImage(img, -S / 2 + dx, -S / 2 + dy, S, S);
     c.save(); c.globalAlpha = this.alpha; const go = this.stride || 0; c.translate(this.x, this.y + this.foot * this.s - Math.abs(Math.sin(this.beat || 0)) * this.s * .045 * go); c.rotate(this.rot + Math.sin(this.beat || 0) * .07 * go); const zm = this.zoom || 1; c.scale(zm * (1 + this.sq), zm * (1 - this.sq)); c.translate(0, -this.foot * this.s);
-    const line = (a, w) => { c.save(); c.globalAlpha = a * this.alpha; pen(c, this.P.filter((_, i) => i % 2 === 0), rng(1234 + b * 977 + this.seed), w, true, chalk()); c.restore(); };
+    const line = (a, w) => { c.save(); c.globalAlpha = a * this.alpha; pen(c, this.P.filter((_, i) => i % 2 === 0), wobbly(1234 + this.seed, b, 977), w, true, chalk()); c.restore(); };
     if (this.fit < 1) { line(1, 4.2 / zm); c.restore(); return; }
     if (br >= 1) { if (dark) put(this.sheet('paper', j, b)); put(this.wash); put(this.sheet('ink', j, b)); put(this.sheet('face', j, b), this.gx, this.gy); }
     else { /* coming to life: paint soaks in, the face arrives, arms grow */
-      const p = this.free ? 1 : easeOut(clamp(br / .45)), f = clamp((br - .4) / .25), g = easeOut(clamp((br - .6) / .4)); c.save(); c.globalAlpha = p; const k = .7 + .3 * p; c.scale(k, k); if (dark) this.paper(c, rng(1234 + b * 977 + this.seed), 1, g); put(this.wash); c.restore();
-      if (dark && this.points && p < 1) line(1 - p, 4.2); if (br > .02 || !this.points) inColor(INK, 0, () => this.ink(c, rng(1234 + b * 977 + this.seed), 1, g)); if (f > 0) { c.save(); c.globalAlpha = f; const q = .85 + .15 * easeOut(f); c.translate(this.at.x * this.s, this.at.y * this.s); c.scale(q, q); c.translate(-this.at.x * this.s, -this.at.y * this.s); put(this.sheet('face', 1, b)); c.restore(); } }
+      const p = this.free ? 1 : easeOut(clamp(br / .45)), f = clamp((br - .4) / .25), g = easeOut(clamp((br - .6) / .4)); c.save(); c.globalAlpha = p; const k = .7 + .3 * p; c.scale(k, k); if (dark) this.paper(c, wobbly(1234 + this.seed, b, 977), 1, g); put(this.wash); c.restore();
+      if (dark && this.points && p < 1) line(1 - p, 4.2); if (br > .02 || !this.points) inColor(INK, 0, () => this.ink(c, wobbly(1234 + this.seed, b, 977), 1, g)); if (f > 0) { c.save(); c.globalAlpha = f; const q = .85 + .15 * easeOut(f); c.translate(this.at.x * this.s, this.at.y * this.s); c.scale(q, q); c.translate(-this.at.x * this.s, -this.at.y * this.s); put(this.sheet('face', 1, b)); c.restore(); } }
     c.restore(); }
   hop(v = 420) { if (!this.onGround) return; this.vy = -v; this.vx += (Math.random() - .5) * 50; this.onGround = false; this.vsq = -3; }
 }
@@ -174,14 +184,14 @@ function size() { if (document.documentElement.classList.contains('reading')) re
   const drop = h - H; if (H && sm && small) cast.forEach(c => { if (c.onGround) c.y += drop; }); W = w; H = h; small = sm; front.width = W * DPR; front.height = H * DPR; front.style.height = small ? H + 'px' : ''; before = null; shown = -1; if (landFor !== W + 'x' + H) { landFor = W + 'x' + H; const el = document.getElementById('land'); if (el) el.replaceChildren(); land(); } }
 /* where the phone is right now, so the sun can land on it while it's still arriving */
 function where() { const b = phone.getBoundingClientRect(); box = { l: b.left, r: b.right, t: b.top + scrollY }; }
-const unit = () => small ? clamp(W * .115, 40, 52) : clamp(Math.min(W * .082, H * .135), 72, 128);
+const unit = () => small ? clamp(W * .145, 50, 66) : clamp(Math.min(W * .082, H * .135), 72, 128);
 const ground = () => H - (small ? 14 : 30);
 /* hills in the same loose line and off-register paint */
 function land() { const el = document.getElementById('land'); if (!el) return; const h = el.clientHeight, R0 = rng(7), k = small ? .8 : 1, set = el.appendChild(document.createElement('div')); set.className = dark ? 'd' : 'l'; 
   const far = x => h * (.4 - .17 * Math.sin(x / W * 4.4 + .5) - .05 * Math.sin(x / W * 11)), near = x => h * ((small ? .34 : .62) + .11 * Math.sin(x / W * 5.2 + 2.6) + .03 * Math.sin(x / W * 14)), line = (f, n) => Array.from({ length: n + 1 }, (_, i) => { const x = -30 + i / n * (W + 60); return [x, f(x)]; });
   const tufts = Array.from({ length: small ? 5 : 12 }, () => { const x = R0() * W; return [x, near(x) + 14 + R0() * h * .12]; });
   const hill = (c, f, a, b, seed) => { const e = rng(seed), p1 = e() * 6, p2 = e() * 6, pts = line(x => f(x) + (small ? 0 : 6) + (small ? 1 : 3) * Math.sin(x / 37 + p1) + (small ? 1 : 2) * Math.sin(x / 13 + p2), Math.round(W / 9)); c.beginPath(); c.moveTo(-30, h + 40); pts.forEach(q => c.lineTo(...q)); c.lineTo(W + 30, h + 40); c.closePath(); const g = c.createLinearGradient(0, h * .2, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.globalAlpha = .5; c.strokeStyle = a; c.lineWidth = 7; if (BLUR) c.filter = 'blur(3px)'; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...q)); c.stroke(); if (BLUR) c.filter = 'none'; c.globalAlpha = .07; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, W, h); c.restore(); };
-  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, h * DPR), c = o.getContext('2d'), r = rng(501 + b * 977); o.style.height = h + 'px'; c.scale(DPR, DPR);
+  for (let b = 0; b < (reduce ? 1 : 3); b++) { const o = can(W * DPR, h * DPR), c = o.getContext('2d'), r = wobbly(501, b, 977); o.style.height = h + 'px'; c.scale(DPR, DPR);
     inColor(dark ? '#a9b3ae' : INK, 0, () => { if (!small) { hill(c, far, ...(dark ? ['#1f3227', '#18231d'] : ['#dcefd6', '#eef7ea']), 3); pen(c, line(far, Math.round(W / 60)), r, 2 * k + .4); }
     hill(c, near, ...(dark ? ['#294634', '#1b2c22'] : ['#bfe3b9', '#def1d8']), 8); pen(c, line(near, Math.round(W / 60)), r, 2.8 * k + .3); tufts.forEach(([x, y]) => { pen(c, [[x, y], [x - 4, y - 8]], r, 1.8); pen(c, [[x + 4, y], [x + 5, y - 11]], r, 1.8); pen(c, [[x + 8, y], [x + 13, y - 7]], r, 1.8); }); }); set.append(o); } }
 function start() {
@@ -214,11 +224,11 @@ function open_(d) { const o = opening, c = o.star; o.t += pace(o, d);
   if (u >= .25 && !b.contains('ready')) { b.add('ready'); cueHint(); cast.forEach(q => { q.wait = 0; }); setTimeout(() => opened(), 950); } if (u >= 1 && !b.contains('landed')) { b.add('landed'); cast.splice(cast.indexOf(c), 1); before = null; opening = null; } }
 /* the star beside the name, drawn like everyone else */
 const mark = document.getElementById('mark'); let markBeat = '';
-function drawMark(now) { const b = reduce ? 0 : Math.floor(now * 5) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
+function drawMark(now) { const b = reduce ? 0 : Math.floor(now * BOIL) % 3, key = b + '' + dark; if (key === markBeat) return; markBeat = key; const c = mark.getContext('2d'); if (mark.width !== 192) { mark.width = mark.height = 192; }
   drawMark.q = drawMark.q || (() => { const q = new Character({ body: 'star', pal: 'star', look: 'joy', s: MARK * 3 }); q.pose = { ...q.pose, rest: STAR, joy: STAR, face: 'joy' }; q.joy = 1; return q; })();
   c.setTransform(1, 0, 0, 1, 96, 96); c.clearRect(-96, -96, 192, 192); drawMark.q.x = drawMark.q.y = 0; drawMark.q.draw(c, now); }
 function openingInk(now) { const o = opening, k = clamp(o.t / DRAW), a = 1 - clamp((o.t - DRAW) / .3); if (o.t < 0 || !a) return; const l = o.line, n = k * k * (3 - 2 * k) * (l.length - 1), p = l.slice(0, Math.floor(n) + 1), f = n % 1; if (f) { const q = l[Math.floor(n)], w = l[Math.floor(n) + 1]; p.push([mix(q[0], w[0], f), mix(q[1], w[1], f)]); }
-  if (p.length < 2) return; const tip = p[p.length - 1]; now.push(around(p, 18)); fx.save(); fx.globalAlpha = a; pen(fx, p.filter((_, j) => j % 2 === 0 || j === p.length - 1), rng(31 + (Math.floor(o.t * 5) % 3) * 17), o.star.w * o.star.zoom * .8, false, chalk()); fx.restore();
+  if (p.length < 2) return; const tip = p[p.length - 1]; now.push(around(p, 18)); fx.save(); fx.globalAlpha = a; pen(fx, p.filter((_, j) => j % 2 === 0 || j === p.length - 1), rng(31 + (Math.floor(o.t * BOIL) % 3) * 17), o.star.w * o.star.zoom * .8, false, chalk()); fx.restore();
   if (o.t < DRAW) { now.push([tip[0] - 60, tip[1] - 70, 120, 90]); pencil(fx, tip[0], tip[1], o.t, 0, true); } }
 /* fingers tap and scroll; only a mouse draws */
 const touch = matchMedia('(hover: none)').matches;
@@ -237,6 +247,8 @@ function makeRoom() { const here = cast.filter(c => !c.leaving), most = small ? 
 /* close counts: the nearest character within reach of the hand, not only the one right under it */
 const REACH = 32, hit = (x, y) => { let best, near = REACH; for (const c of cast) { if (c.wait || c.leaving) continue; const d = Math.hypot(c.x - x, c.y - y) - c.r * 1.15; if (d < near) { near = d; best = c; } } return best; };
 
+/* every color comes up once, in a shuffled order, before any comes round again */
+let paints = [], lastPaint = ''; function nextPaint() { if (!paints.length) { paints = Object.keys(PAL).filter(k => !['bark', 'faded', 'grey'].includes(k)); for (let i = paints.length - 1; i; i--) { const k = Math.floor(Math.random() * (i + 1)); [paints[i], paints[k]] = [paints[k], paints[i]]; } if (paints[paints.length - 1] === lastPaint) paints.reverse(); } return lastPaint = paints.pop(); }
 /* a drawn line becomes a body */
 /* a faint pencil sketches a shape in the empty middle to show the page can be drawn on, until you draw one yourself: once the film has been playing a while, then only twice more */
 const mouse = matchMedia('(hover: hover)').matches, SKETCH = ['heart', 'flower', 'star', 'cloud']; let sketches = 0;
@@ -249,10 +261,10 @@ function alive(raw, auto) {
   /* a loop has room inside it; a plain line doesn't, so it just fades */
   let area = 0; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length]; area += p[0] * q[1] - q[0] * p[1]; }); area = Math.abs(area) / 2;
   if (len < 90 || Math.min(r - l, b - t) < 26 || area < (r - l) * (b - t) * .22) { fade.push({ p: raw, a: 1 }); return; }
-  const n = 44, out = [], loop = raw.concat([raw[0]]); let tot = 0; const seg = loop.slice(1).map((p, i) => { const d = Math.hypot(p[0] - loop[i][0], p[1] - loop[i][1]); tot += d; return d; });
+  /* as the app does it: even points all the way round and nothing averaged, so a ghost keeps its wavy hem */
+  const n = 60, out = [], loop = raw.concat([raw[0]]); let tot = 0; const seg = loop.slice(1).map((p, i) => { const d = Math.hypot(p[0] - loop[i][0], p[1] - loop[i][1]); tot += d; return d; });
   for (let i = 0, k = 0, acc = 0; i < n; i++) { const want = i / n * tot; while (k < seg.length - 1 && acc + seg[k] < want) acc += seg[k++]; const u = seg[k] ? (want - acc) / seg[k] : 0; out.push([mix(loop[k][0], loop[k + 1][0], u), mix(loop[k][1], loop[k + 1][1], u)]); }
-  const soft = out.map((p, i) => { const a = out[(i + n - 1) % n], c = out[(i + 1) % n]; return [(a[0] + p[0] * 2 + c[0]) / 4, (a[1] + p[1] * 2 + c[1]) / 4]; });
-  const s = clamp(big, unit() * .6, unit() * 1.1), cx = (l + r) / 2, cy = (t + b) / 2, pals = Object.keys(PAL).filter(k => k !== 'bark'), c = new Character({ points: soft.map(p => [(p[0] - cx) / big, (p[1] - cy) / big]), pal: pals[(drawn * 4 + 7) % pals.length], look: FACES[(drawn * 3 + (auto ? 0 : 1)) % FACES.length], s });
+  const s = clamp(big, unit() * .6, unit() * 1.1), cx = (l + r) / 2, cy = (t + b) / 2, c = new Character({ points: out.map(p => [(p[0] - cx) / big, (p[1] - cy) / big]), pal: nextPaint(), look: FACES[(drawn * 3 + (auto ? 0 : 1)) % FACES.length], s });
   c.mine = !auto; c.x = cx; c.y = cy; c.born = reduce ? 1 : 0; c.joy = 2.4; if (!reduce && Math.abs(big / s - 1) > .02) { c.fit = 0; c.from = c.zoom = big / s; c.mid = cy; c.y = cy + c.foot * s * (c.zoom - 1); } cast.push(c); drawn++; if (!auto) document.body.classList.add('drawn');
   makeRoom();
 }
@@ -320,13 +332,13 @@ const meterWidth = q => q.meter ? 620 * 3 + 190 + TYPE.toss.ft.w : 0;
 /* the bubble is drawn three times, then only placed */
 function bubble(c, t) {
   const { c: who, w } = talk, a = clamp(talk.t / .18) * clamp(((talk.life || 4.2) - talk.t) / .25), px = small ? 14 : talk.meter ? 20 : 16, lead = px * 1.25, bw = Math.max(meterWidth(talk), ...w.map(l => l.w)) * px / 1000 + 36, bh = lead * w.length + 22, under = talk.meter, top = under ? who.y + who.foot * who.s + 24 : who.y + who.top * who.s - 22 - bh;
-  const x = clamp(who.x, bw / 2 + 12, W - bw / 2 - 12), y = Math.max(under ? 74 : 12, top), k = .92 + .08 * easeOut(clamp(talk.t / .25)), tip = Math.round(clamp(who.x - x, -bw / 2 + 26, bw / 2 - 26) / 6) * 6, M = 34, b = reduce ? 0 : Math.floor(t * 5) % 3;
+  const x = clamp(who.x, bw / 2 + 12, W - bw / 2 - 12), y = Math.max(under ? 74 : 12, top), k = .92 + .08 * easeOut(clamp(talk.t / .25)), tip = Math.round(clamp(who.x - x, -bw / 2 + 26, bw / 2 - 26) / 6) * 6, M = 34, b = reduce ? 0 : Math.floor(t * BOIL) % 3;
   if (!saidSprite || saidSprite.tip !== tip) saidSprite = { tip, at: [] };
   const img = saidSprite.at[b] || (saidSprite.at[b] = (() => { const o = can((bw + M * 2) * DPR, (bh + M * 2) * DPR), q2 = o.getContext('2d'); q2.scale(DPR, DPR); q2.translate(bw / 2 + M, M);
     const p = [], L = -bw / 2, R = bw / 2, q = 13, put = (...v) => p.push(v); put(L + q, 0); if (under) { put(tip - 9, 0); put(tip - 5, -1); put(tip, -11); put(tip + 3, -10); put(tip + 6, 0); } else { put(-bw / 6, -1); put(bw / 6, 1); } put(R - q, 0); put(R - 2, 3); put(R, q); put(R, bh - q); put(R - 2, bh - 3); put(R - q, bh); if (!under) { put(tip + 12, bh); put(tip + 8, bh + 1); put(tip, bh + 12); put(tip - 3, bh + 11); put(tip - 5, bh); } put(L + q, bh); put(L + 2, bh - 3); put(L, bh - q); put(L, q); put(L + 2, 3);
-    smooth(q2, p); q2.fillStyle = '#fff'; q2.shadowColor = 'rgba(21,22,26,.10)'; q2.shadowBlur = 18 * DPR; q2.shadowOffsetY = 6 * DPR; q2.fill(); q2.shadowColor = 'transparent'; pen(q2, p, rng(77 + b * 31), 1.9, true); words(q2, w, 0, 11 + px * .92, px, lead); return o; })());
+    smooth(q2, p); q2.fillStyle = '#fff'; q2.shadowColor = 'rgba(21,22,26,.10)'; q2.shadowBlur = 18 * DPR; q2.shadowOffsetY = 6 * DPR; q2.fill(); q2.shadowColor = 'transparent'; pen(q2, p, wobbly(77, b, 31), 1.9, true); words(q2, w, 0, 11 + px * .92, px, lead); return o; })());
   c.save(); c.globalAlpha = a; c.translate(x + tip, y + bh + 12); c.scale(k, k); c.drawImage(img, -tip - bw / 2 - M, -bh - 12 - M, bw + M * 2, bh + M * 2); c.restore(); return [x - bw / 2 - M, y - M, bw + M * 2, bh + M * 2]; }
-function pencil(c, x, y, t, tilt, down) { const r = rng(9 + (reduce ? 0 : Math.floor(t * 5) % 3) * 53); c.save(); c.translate(x, y); c.rotate(.62 + tilt + (down ? .08 : 0)); const w = 6.5, top = -46; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, -14); c.lineTo(w, top); c.lineTo(-w, top); c.lineTo(-w, -14); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#FFC94D'; c.fillRect(-w + 1.5, top + 8, w * 2 + 1, 26); c.fillStyle = '#FF9EA6'; c.fillRect(-w + 1, top + 1, w * 2, 7);
+function pencil(c, x, y, t, tilt, down) { const r = wobbly(9, reduce ? 0 : Math.floor(t * BOIL) % 3, 53); c.save(); c.translate(x, y); c.rotate(.62 + tilt + (down ? .08 : 0)); const w = 6.5, top = -46; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, -14); c.lineTo(w, top); c.lineTo(-w, top); c.lineTo(-w, -14); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#FFC94D'; c.fillRect(-w + 1.5, top + 8, w * 2 + 1, 26); c.fillStyle = '#FF9EA6'; c.fillRect(-w + 1, top + 1, w * 2, 7);
   pen(c, [[0, 0], [w, -14], [w, -30], [w, top], [0, top - 2], [-w, top], [-w, -30], [-w, -14]], r, 1.9, true); pen(c, [[-w, -14], [0, -12], [w, -14]], r, 1.5); pen(c, [[-w, top + 8], [w, top + 8]], r, 1.5); c.beginPath(); c.moveTo(0, 0); c.lineTo(2.6, -5.5); c.lineTo(-2.6, -5.5); c.fillStyle = INK; c.fill(); c.restore(); }
 /* hands in the same loose line as everyone else: one stroke around the fingers, open at the wrist, over a bit of paint */
 const HAND = {
@@ -337,13 +349,13 @@ const HAND = {
 };
 /* while it waits on a sheet, its fingers drum: each one lifts in turn, from the little finger in */
 const TIPS = [[21, 23], [16, 19], [11, 14], [6, 9]];
-function hand(c, x, y, b, which, press = 0, tap = -1) { let [line, marks] = HAND[which]; const r = rng(21 + b * 53); if (tap >= 0) line = line.map(([a, d], i) => i >= TIPS[tap][0] && i <= TIPS[tap][1] ? [a, d - 3] : [a, d]); if (press) { const dip = q => q.map(([a, d]) => [a, d < 13 && Math.abs(a) < 4.5 ? d + (13 - d) * .5 * press : d + press * 1.2]); line = dip(line); marks = marks.map(dip); }
+function hand(c, x, y, b, which, press = 0, tap = -1) { let [line, marks] = HAND[which]; const r = wobbly(21, b, 53); if (tap >= 0) line = line.map(([a, d], i) => i >= TIPS[tap][0] && i <= TIPS[tap][1] ? [a, d - 3] : [a, d]); if (press) { const dip = q => q.map(([a, d]) => [a, d < 13 && Math.abs(a) < 4.5 ? d + (13 - d) * .5 * press : d + press * 1.2]); line = dip(line); marks = marks.map(dip); }
   if (press === 1) [[-1.9, 1], [-1.57, 1.15], [-1.24, 1]].forEach(([a, l]) => pen(c, [[x + Math.cos(a) * 7, y + 5 + Math.sin(a) * 9], [x + Math.cos(a) * (7 + 5 * l), y + 5 + Math.sin(a) * (9 + 6 * l)]], r, 1.9, false, chalk()));
   c.save(); c.translate(x, y); c.rotate(which === 'point' ? -.14 : -.1); c.scale(.94, .94);
   smooth(c, line); c.fillStyle = '#A9714B'; c.fill(); c.save(); c.translate(1.8, 1.6); c.globalAlpha = .75; smooth(c, line.map(([a, d]) => [a * .94 + .4, d * .96])); c.fillStyle = '#8E5A39'; c.fill(); c.restore();
   pen(c, line, r, 2.1); marks.forEach(m => pen(c, m, r, 1.6)); c.restore(); }
 /* a highlighter, for dragging over text: its tip sits exactly where the highlight ends */
-function marker(c, x, y, b) { const r = rng(33 + b * 53), at = q => q.map(([u, v]) => [x + (u * .72 + v * .69), y + (-u * .69 + v * .72)]), fill = (q, col) => { smooth(c, at(q)); c.fillStyle = col; c.fill(); };
+function marker(c, x, y, b) { const r = wobbly(33, b, 53), at = q => q.map(([u, v]) => [x + (u * .72 + v * .69), y + (-u * .69 + v * .72)]), fill = (q, col) => { smooth(c, at(q)); c.fillStyle = col; c.fill(); };
   const barrel = [[11, -5.4], [20, -5.8], [35, -5.4], [37, -2], [37, 2.2], [35, 5.2], [20, 5.6], [11, 5.2]], tip = [[0, -1.2], [4.6, -3.4], [11, -3.8], [11, 3.6], [5, 3.2], [1.4, 2.2]];
   fill(barrel.map(([u, v]) => [u + 1.6, v + 1]), '#FFD257'); fill(tip, '#F5B82E'); pen(c, at(tip), r, 1.8, false, chalk()); pen(c, at([...barrel, barrel[0]]), r, 2.1, false, chalk()); pen(c, at([[29, -5.2], [29.4, 0], [29, 5.2]]), r, 1.6, false, chalk()); }
 function wash(c, p, t) { /* paint from the edges in, like finishing a whim */
@@ -355,7 +367,7 @@ let marking = false, stirred = 0;
 function aim(target) { if (target) { ptr.target = target; stirred = performance.now() / 1000; } const el = ptr.target; kind = !ptr.seen || (el && el.closest && el.closest('input')) ? '' : held || (rail && rail.grab) ? 'fist' : marking && !getSelection().isCollapsed ? 'marker' : inFront(el, ptr.x, ptr.y) ? 'hand' : el && el.closest && el.closest('a,button,#phone') ? 'point' : !loaded ? 'rest' : ptr.over && !stroke && !ptr.down && hit(ptr.x, ptr.y) ? 'hand' : ptr.over ? 'pencil' : el && el.closest && el.closest('dialog') ? 'rest' : 'pencil'; cursor.style.display = kind ? 'block' : 'none'; if (kind) cursor.style.transform = `translate(${ptr.x - CUR / 2}px,${ptr.y - CUR / 2 - 6}px)`; if (kind) pose(performance.now() / 1000); }
 /* the finger goes down, stays while the button is held (or a beat), and comes back up */
 let pressed = -9, lifted = -9; addEventListener('pointerdown', e => { marking = e.pointerType === 'mouse' && !!e.target.closest('#sheet .text') && !e.target.closest('a,button,input'); pressed = performance.now() / 1000; lifted = 1e9; }, true); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { marking = false; lifted = Math.max(performance.now() / 1000, pressed + .17); aim(); }, true));
-function pose(t) { const down = kind !== 'point' || t > lifted + .06 ? 0 : t < pressed + .05 || t > lifted ? .5 : 1, b = reduce ? 0 : Math.floor(t * 5) % 3, still = t - stirred - 1.8, tap = kind !== 'rest' || reduce || still < 0 || still % 2.6 > .44 ? -1 : Math.floor(still % 2.6 / .11), key = kind + b + (down || '') + (tap < 0 ? '' : 'tap' + tap) + (kind === 'marker' && dark ? 'd' : ''); if (!kind || key === kindShown) return; kindShown = key;
+function pose(t) { const down = kind !== 'point' || t > lifted + .06 ? 0 : t < pressed + .05 || t > lifted ? .5 : 1, b = reduce ? 0 : Math.floor(t * BOIL) % 3, still = t - stirred - 1.8, tap = kind !== 'rest' || reduce || still < 0 || still % 2.6 > .44 ? -1 : Math.floor(still % 2.6 / .11), key = kind + b + (down || '') + (tap < 0 ? '' : 'tap' + tap) + (kind === 'marker' && dark ? 'd' : ''); if (!kind || key === kindShown) return; kindShown = key;
   const img = sprites[key] || (sprites[key] = (() => { const o = can(CUR * DPR, CUR * DPR), c = o.getContext('2d'), m = CUR / 2; c.scale(DPR, DPR); kind === 'pencil' ? pencil(c, m, m + 6, b / 5 + .01, 0, false) : kind === 'marker' ? marker(c, m, m + 6, b) : hand(c, m, m + 6, b, kind, down, tap); return o; })());
   kx.clearRect(0, 0, cursor.width, cursor.height); kx.drawImage(img, 0, 0); }
 
@@ -392,10 +404,10 @@ let readStudy = () => {}, repaint = () => {}, swapFilm = () => {}, warmFilm = ()
 addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) root.dataset.keys = ''; }, true); addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
 const sky = document.getElementById('sky'), box2 = sky && sky.querySelector('canvas'), BW = 38, BH = 32, CW = 104, CH = 128, CY = 58; let doors = null, boxBeat = -1;
 function setDark(on) { dark = on; root.dataset.theme = on ? 'dark' : 'light'; shown = -1; before = null; const el = document.getElementById('land'); if (el && !el.querySelector(on ? '.d' : '.l')) land(); repaint(); swapFilm(); if (sky) { sky.setAttribute('aria-pressed', on); boxBeat = -1; } }
-const MINI = { sun: 18, moon: 27 }, minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = MINI[kind], o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), rng(70 + b * 977), kind === 'sun' ? 1.8 : 2, true, INK);
-  if (kind === 'sun') { const q = rng(90 + b * 977); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, l = i % 2 ? 13.2 : 14; pen(c, [[Math.cos(a) * 10.6, Math.sin(a) * 10.6], [Math.cos(a) * l, Math.sin(a) * l]], q, 1.7, false, chalk()); } }
+const MINI = { sun: 18, moon: 27 }, minis = {}; function mini(kind, b) { const key = kind + b + dark; return minis[key] || (minis[key] = (() => { const z = MINI[kind], o = can(48 * 3, 48 * 3), c = o.getContext('2d'), P = BODY[kind]().map(p => [(p[0] - (kind === 'moon' ? .02 : 0)) * z, p[1] * z]); c.setTransform(3, 0, 0, 3, 72, 72); if (dark) cutout(c, P, z); paint(c, P, kind, z, 9); pen(c, P.filter((_, i) => i % 2 === 0), wobbly(70, b, 977), kind === 'sun' ? 1.8 : 2, true, INK);
+  if (kind === 'sun') { const q = wobbly(90, b, 977); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, l = i % 2 ? 13.2 : 14; pen(c, [[Math.cos(a) * 10.6, Math.sin(a) * 10.6], [Math.cos(a) * l, Math.sin(a) * l]], q, 1.7, false, chalk()); } }
   return o; })()); }
-function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!doors && beat === boxBeat) return; boxBeat = beat; const c = box2.getContext('2d'), k = Math.min(3, Math.max(2, devicePixelRatio || 1)); if (box2.width !== CW * k) { box2.width = CW * k; box2.height = CH * k; }
+function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * BOIL) % 3; if (!doors && beat === boxBeat) return; boxBeat = beat; const c = box2.getContext('2d'), k = Math.min(3, Math.max(2, devicePixelRatio || 1)); if (box2.width !== CW * k) { box2.width = CW * k; box2.height = CH * k; }
   c.setTransform(k, 0, 0, k, CW / 2 * k, CY * k); c.clearRect(-CW, -CH, CW * 2, CH * 2); const t = doors ? now - doors.t : 0, part = (a, b) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); }, springy = (a, b) => { const u = clamp((t - a) / (b - a)); return u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 7); };
   let floor = 0, roof = 0, kind = dark ? 'moon' : 'sun', y = 0, sq = 0, a = 1;
   if (doors) { floor = springy(0, .34) - part(.62, .8); roof = springy(.74, 1.02) - part(1.42, 1.6);
@@ -403,7 +415,7 @@ function drawBox(now) { const beat = reduce ? 0 : Math.floor(now * 5) % 3; if (!
     if (doors.out) { kind = doors.to; const f = t - .92; if (f < 0) a = 0; else { const T = Math.sqrt(2 * 52 / 1500), h = f < T ? -52 + 750 * f * f : -Math.abs(Math.sin((f - T) * 14)) * 7 * Math.exp(-(f - T) * 7); y = h; a = clamp(f / .1); if (f > T) sq = .16 * Math.exp(-(f - T) * 10) * Math.cos((f - T) * 24); } }
     if (t > 1.75) doors = null; }
   if (a > 0) { c.save(); c.globalAlpha = a; c.translate(0, y + 11); c.scale(1 + sq, 1 - sq); c.drawImage(mini(kind, beat), -24, -35, 48, 48); c.restore(); }
-  const r = rng(300 + beat * 977), w = BW / 2, h = BH / 2, ink = chalk(), flap = (x, yy, dir, open, down) => { const g = Math.PI * .66 * open, L = w; pen(c, [[x, yy], [x + dir * Math.cos(g) * L * .5, yy + down * Math.sin(g) * L * .5], [x + dir * Math.cos(g) * L, yy + down * Math.sin(g) * L]], r, 2.3, false, ink); };
+  const r = wobbly(300, beat, 977), w = BW / 2, h = BH / 2, ink = chalk(), flap = (x, yy, dir, open, down) => { const g = Math.PI * .66 * open, L = w; pen(c, [[x, yy], [x + dir * Math.cos(g) * L * .5, yy + down * Math.sin(g) * L * .5], [x + dir * Math.cos(g) * L, yy + down * Math.sin(g) * L]], r, 2.3, false, ink); };
   pen(c, [[-w, -h], [-w - .6, 0], [-w, h]], r, 2.3, false, ink); pen(c, [[w, -h], [w + .5, 0], [w, h]], r, 2.3, false, ink); flap(-w, h, 1, floor, 1); flap(w, h, -1, floor, 1); flap(-w, -h, 1, roof, -1); flap(w, -h, -1, roof, -1); }
 function release(kind, drop) { setDark(kind === 'sun'); const b = sky.getBoundingClientRect(), s = unit() * (kind === 'sun' ? .86 : .95), c = new Character({ body: kind, pal: kind, look: kind === 'sun' ? 'glad' : 'calm', s, born: .42 }); c.free = c.zoom = MINI[kind] / s; c.x = b.left + b.width / 2; c.y = b.top + scrollY + b.height / 2 + drop - c.foot * s * (1 - c.zoom); c.vy = 600; c.vx = -60 - Math.random() * 160; c.joy = 1.6;
   cast.push(c); makeRoom(); }
@@ -427,29 +439,52 @@ if (sheet) { const who = (body, pal, look, x, y, z, joy = 0, stance) => { const 
   const KIND = who('heart', 'heart', 'glad', 116, 142, 124, 1), perch = q => [-1, 1].map(d => q.P.filter(p => p[0] * d > 0).reduce((a, b) => b[1] < a[1] ? b : a)).map(p => [p[0] + q.x, p[1] + q.y]);
   /* painted on its own sheet, as the characters are, so its grain never cuts through what's under it */
   const BLUE = KIND.layer(c => { c.scale(KIND.s * 1.9 / 236, KIND.s * 1.9 / 236); paint(c, [[-33, -46], [0, -48], [34, -45], [36, -22], [35, 1], [0, 3], [-31, 1], [-33, -22]], 'sky', 74, 4); });
+  /* dead and off: a dull grey wash and no color left */
+  const wash2 = (size, f) => { const o = can(size * 3, size * 3), c = o.getContext('2d'); c.scale(3, 3); c.translate(size / 2, size / 2); f(c); return o; };
+  const DEAD = wash2(120, c => paint(c, [[-17, -30], [0, -32], [17, -30], [20, 0], [17, 30], [0, 32], [-17, 30], [-20, 0]], 'grey', 60, 6));
+  /* small painted flowers, each on its own sheet so the grain stays inside it */
+  const petals = {}, bloom = (c, x, y, z, pal, r, w) => { const P = polar(30, a => z * (.84 + .24 * Math.cos(a * 5))); petals[pal + z] ??= wash2(z * 4, q => paint(q, P, pal, z * 2, 3)); const at = P.map(q => [q[0] + x, q[1] + y]); smooth(c, at); c.fillStyle = '#fff'; c.fill(); c.drawImage(petals[pal + z], x - z * 2, y - z * 2, z * 4, z * 4); pen(c, at, r, w, true); dot(c, x, y, z * .18, r); };
+  const limb = (c, p, r) => { pen(c, p, r, 4.2); const [x, y] = p[p.length - 1], h = ring(9, a => [x + Math.cos(a) * 5.6, y + Math.sin(a) * 5.6]); smooth(c, h); c.fillStyle = '#fff'; c.fill(); pen(c, h, r, 3.8, true); };
+  /* what they hold is black ink on its own white paper at night, cut out like they are */
+  const onPaper = (c, f) => { if (dark) inColor('#f6f7f9', 5, f); inColor(INK, 0, f); };
+  const turned = (c, q, deg, joy = 1) => { q.joy = joy; c.save(); c.translate(q.x, q.y); c.rotate(deg * Math.PI / 180); c.translate(-q.x, -q.y); q.draw(c, performance.now() / 1000); c.restore(); };
+  const NONE = { rest: [], joy: [] }, STAR = ring(36, (a, i) => { const t = a + Math.PI / 4, R = (.27 + .25 * Math.abs(Math.cos(2 * t)) ** 2.2) * (1 + .04 * Math.sin(t * 3)); return [Math.cos(t - .15) * R, Math.sin(t - .15) * R]; });
+  const star = (x, y, size, face, stance) => { const q = new Character({ points: STAR, through: 18, pal: 'star', look: 'glad', s: size * 124, born: 1, joy: 1, stance: { ...NONE, ...stance, face } }); q.at = { ...q.at, x: 0, y: 0, k: 1 }; q.x = x * 200; q.y = y * 200; return q; };
+  const heartAt2 = (c, r) => { const P = BODY.heart().map(q => [200 + q[0] * 24, 40 + q[1] * 24]); smooth(c, P); c.fillStyle = PAL.heart[1]; c.globalAlpha *= .55; c.fill(); c.globalAlpha = 1; pen(c, P.filter((_, i) => i % 2 === 0), r, 2.4, true); };
+  const STEP = { run: star(.46, .5, .8, 'glad', { run: 1 }), think: star(.35, .66, .8, 'relieved', { joy: [[1, 1.35, .2, -.16], [-1, Math.PI - 1.35, .2, .16]] }),
+    heart: who('heart', 'heart', 'glad', 140, 45, 50, 1, { joy: [[1, -1.1, .26, .05], [-1, Math.PI + 1.1, .26, -.05]], face: 'glad' }),
+    proud: star(.5, .71, .62, 'proud', { joy: [[1, -1.1, .3, .06], [-1, -2.04, .3, -.06]] }), moon: who('moon', 'moon', 'wink', 30, 132, 66, 0, { rest: [], joy: [], face: 'wink' }), ghost: who('ghost', 'mint', 'eager', 168, 132, 66, 1, { rest: [], joy: [], face: 'giddy' }) };
   const ART = {
     crowd: [420, 100, [who('bubble', 'bubble', 'eager', 48, 56, 78, 1), who('ghost', 'mint', 'wink', 130, 46, 76), who('sun', 'sun', 'glad', 210, 54, 72, 1), who('heart', 'heart', 'shy', 290, 46, 78), who('flower', 'pink', 'glad', 372, 54, 76, 1)]],
-    sharing: [345, 190, [who('drop', 'sky', 'calm', 46, 118, 70), who('flower', 'leaf', 'glad', 262, 100, 124, 1)], (c, r) => pen(c, Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [86 + a * 104, 104 - a * 10 + Math.sin(a * TAU * 1.5) * 13]; }), r, 3.2)],
+    /* one tells the other how it went: the flower they gave somebody is in the bubble */
+    sharing: [345, 226, [who('drop', 'sky', 'giddy', 78, 160, 104, 1, { joy: [[1, -.75, .24, .05], [-1, 2.5, .17, .04]], face: 'giddy' }), who('bubble', 'leaf', 'glad', 268, 160, 112, 1, { joy: [[1, -1.05, .27, .05], [-1, -2.1, .27, -.05]], face: 'laughing' })], null, (c, r) => { const B = [[112, 14], [168, 10], [222, 15], [230, 46], [222, 78], [176, 83], [140, 82], [118, 100], [120, 80], [104, 46]]; smooth(c, B); c.fillStyle = dark ? '#f6f7f9' : page(); c.fill(); if (dark) inColor('#f6f7f9', 5, () => pen(c, B, r, 3.4, true)); inColor(INK, 0, () => { box4(c, [[166, 72], [167, 58], [166, 46]], r, 2.6); bloom(c, 166, 36, 15, 'pink', r, 2.8); heartAt2(c, r); pen(c, B, r, 3.4, true); }); }],
     /* the flap is up behind him, and the front of the envelope hides everything below his middle */
     thankYou: [230, 226, [who('cloud', 'gift', 'glad', 115, 126, 128, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], (c, r) => { const flap = [[22, 122], [115, 20], [208, 122]]; shape(c, [...flap, [115, 162]], dark ? '#262930' : '#eceef2'); box4(c, flap, r, 3.8); },
       (c, r) => { const L = [22, 120], F = [115, 160], R = [208, 121], br = [207, 214], bl = [23, 215]; shape(c, [L, F, R, br, bl], page()); box4(c, [L, bl, br, R, F, L], r, 4.2); box4(c, [bl, [90, 148]], r, 3.2); box4(c, [br, [140, 148]], r, 3.2); }],
     /* an open notebook: a few lines on one page, the feeling they drew on the other */
     writing: [230, 226, [who('moon', 'sun', 'glad', 115, 88, 132, 1, { joy: [[1, -1.05, .25, .05], [-1, -2.1, .25, -.05]], face: 'glad' })], null, (c, r) => { const L = [14, 130], S = [115, 146], R = [216, 128], br = [214, 200], bs = [115, 217], bl = [16, 202]; shape(c, [L, S, R, br, bs, bl], page()); box4(c, [L, S, R, br, bs, bl, L], r, 4.2); box4(c, [S, bs], r, 3.2);
       [[56, 0], [60, 16], [34, 32]].forEach(([w, y]) => pen(c, [[34, 154 + y], [34 + w / 2, 156 + y + w * .08], [34 + w, 154 + y + w * .16]], r, 2.8)); pen(c, ring(12, a => [166 + Math.cos(a) * 20, 174 + Math.sin(a) * 19]), r, 3, true); [159, 172].forEach(x => pen(c, [[x, 168], [x, 171]], r, 3.6)); pen(c, [[157, 179], [166, 185], [174, 178]], r, 2.8); }],
-    /* two strangers talking, and a phone that nobody needs, fast asleep between them */
-    strangers: [336, 226, [who('star', 'star', 'wink', 84, 158, 116), who('ghost', 'bubble', 'glad', 268, 156, 104)], (c, r) => { c.save(); c.translate(177, 186); c.rotate(.1); const P = [[-13, -29], [13, -29], [18, -24], [18, 24], [13, 29], [-13, 29], [-18, 24], [-18, -24]]; shape(c, P, page()); pen(c, P, r, 3.4, true); [[-10, -3], [4, 9]].forEach(([a, b]) => pen(c, [[a, -4], [(a + b) / 2, -1.5], [b, -4]], r, 2.6)); pen(c, [[-3, 8], [1, 9], [4, 8]], r, 2.4); c.restore(); [[190, 138, 8], [203, 120, 11]].forEach(([x, y, z]) => box4(c, [[x, y], [x + z, y], [x, y + z], [x + z, y + z]], r, 2.4)); pen(c, [[24, 18], [80, 14], [132, 18], [138, 44], [132, 70], [104, 74], [92, 92], [82, 74], [26, 70], [18, 44]], r, 3.4, true); pen(c, [[42, 38], [78, 36], [112, 39]], r, 3); pen(c, [[42, 53], [66, 52], [88, 54]], r, 3); }],
+    /* two strangers talking, and a phone off to one side, flat on its back with a dead battery */
+    strangers: [400, 226, [who('star', 'star', 'wink', 84, 158, 116), who('ghost', 'bubble', 'glad', 238, 156, 104)], (c, r) => { pen(c, [[24, 18], [80, 14], [132, 18], [138, 44], [132, 70], [104, 74], [92, 92], [82, 74], [26, 70], [18, 44]], r, 3.4, true); pen(c, [[42, 38], [78, 36], [112, 39]], r, 3); pen(c, [[42, 53], [66, 52], [88, 54]], r, 3);
+      c.save(); c.translate(352, 194); c.rotate(1.42); const P = [[-15, -32], [15, -32], [20, -27], [20, 27], [15, 32], [-15, 32], [-20, 27], [-20, -27]], lines = () => { box4(c, [...P, P[0]], r, 3.2); [-8, 8].forEach(y => { pen(c, [[-10, y - 4], [-6, y], [-2, y + 4]], r, 2.4); pen(c, [[-10, y + 4], [-6, y], [-2, y - 4]], r, 2.4); }); pen(c, [[9, -6], [8.5, 0], [9, 6]], r, 2.4); }; if (dark) inColor('#f6f7f9', 6, lines); shape(c, P, '#f6f7f9'); c.drawImage(DEAD, -60, -60, 120, 120); inColor('#6f737b', 0, lines); c.restore(); }],
     /* the present leans the way his head does, so it rests on both sides of the heart */
     kindActs: [230, 232, [KIND], null, (c, r) => { const [a, b] = perch(KIND), t = Math.atan2(b[1] - a[1], b[0] - a[0]); c.save(); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.rotate(t); c.translate(0, -4.5);
       const box = [[-33, -34], [33, -34], [33, 0], [-33, 0]], lid = [[-39, -47], [39, -47], [39, -34], [-39, -34]], bow = d => [[0, -47], [d * 11, -63], [d * 19, -56], [0, -47]];
       const lines = () => { box4(c, [box[0], box[3], box[2], box[1]], r, 3.6); box4(c, [...lid, lid[0]], r, 3.6); box4(c, [[0, -47], [0, 0]], r, 3); [-1, 1].forEach(d => pen(c, bow(d), r, 3)); };
       if (dark) inColor('#f6f7f9', 6, lines); [box, lid].forEach(v => shape(c, v, dark ? '#f6f7f9' : page())); c.drawImage(BLUE, -118, -118, 236, 236); inColor(INK, 0, lines); c.restore(); }],
-    variety: [400, 176, [who('bubble', 'leaf', 'glad', 58, 116, 82, 1), who('bubble', 'faded', 'calm', 150, 124, 68, 0, { rest: [[1, 1.0, .14, .03], [-1, 2.1, .14, -.03]] }), who('bubble', 'grey', 'asleep', 228, 131, 58, 0, { rest: [[1, 1.1, .13, .03], [-1, 2.0, .13, -.03]] }), who('star', 'star', 'wink', 332, 82, 104, 1, { joy: [[1, -1.05, .24, .05], [-1, -2.1, .24, -.05]], face: 'laugh' })],
-      (c, r) => { [[241, 93, 8], [252, 76, 11]].forEach(([x, y, z]) => box4(c, [[x, y], [x + z, y], [x, y + z], [x + z, y + z]], r, 2.4)); [[306, 148, 300, 159], [333, 152, 333, 165], [360, 148, 366, 159]].forEach(([a, b, d, f]) => pen(c, [[a, b], [(a + d) / 2, (b + f) / 2], [d, f]], r, 3)); }],
-    step1: [76, 76, [who('sun', 'sun', 'eager', 38, 38, 56)]], step2: [76, 76, [who('star', 'star', 'wink', 39, 38, 52)]], step3: [76, 76, [who('heart', 'heart', 'calm', 38, 34, 54)]],
+    variety: [310, 170, [who('bubble', 'leaf', 'glad', 62, 108, 86, 1), who('bubble', 'faded', 'calm', 164, 118, 70, 0, { rest: [[1, 1.0, .14, .03], [-1, 2.1, .14, -.03]] }), who('bubble', 'grey', 'asleep', 248, 125, 58, 0, { rest: [[1, 1.1, .13, .03], [-1, 2.0, .13, -.03]] })],
+      (c, r) => [[261, 87, 8], [272, 70, 11]].forEach(([x, y, z]) => box4(c, [[x, y], [x + z, y], [x, y + z], [x + z, y + z]], r, 2.4))],
+    /* the three from onboarding (StepPicture.swift), on a sheet 200 across */
+    step1: [200, 200, [], (c, r) => { const k = dark ? '#a9adb5' : '#8a8d94'; [[70, 52, 50, 74, 34, 96], [100, 52, 100, 70, 100, 92], [130, 52, 150, 74, 166, 96]].forEach(([a, b, d, f, g, h]) => pen(c, [[a, b], [(a + d) / 2, (b + f) / 2 + 3], [d, f], [g, h]], r, 3, false, k)); },
+      (c, r) => { onPaper(c, () => { const B = [[30, 8], [100, 6], [170, 9], [171, 50], [100, 52], [29, 50]]; shape(c, B, '#fff'); box4(c, [...B, B[0]], r, 3.6); pen(c, [[46, 23], [100, 21], [154, 23]], r, 4); pen(c, [[62, 37], [100, 36], [138, 37]], r, 4); }); turned(c, STEP.moon, 0); turned(c, STEP.ghost, 0); turned(c, STEP.proud, 0); }],
+    step2: [200, 200, [], null, (c, r) => { turned(c, STEP.run, 7); inColor(chalk(), 0, () => [[14, 72, 18], [10, 94, 22], [16, 116, 12]].forEach(([x, y, l]) => pen(c, [[x, y], [x + l / 2, y - .8], [x + l, y]], r, 3.4)));
+      onPaper(c, () => { [[154, 46, 'star'], [182, 42, 'mint'], [170, 22, 'pink']].forEach(([x, y, p]) => { pen(c, [[170, 92], [170, 66], [x, y + 10]], r, 3.2); bloom(c, x, y, 14, p, r, 3.2); }); limb(c, [[126, 100], [148, 108], [169, 84]], r); limb(c, [[58, 102], [40, 114], [36, 134]], r); }); }],
+    step3: [200, 200, [], null, (c, r) => { turned(c, STEP.think, -5); const F = [[.51, .13], [.66, .065], [.82, .085], [.915, .2], [.865, .34], [.71, .4], [.55, .36], [.475, .25]], cloud = F.flatMap((a, i) => { const b = F[(i + 1) % 8]; return [0, .25, .5, .75].map(u => { const x = mix(a[0], b[0], u), y = mix(a[1], b[1], u), o = .05 * Math.sin(u * Math.PI) / Math.max(.01, Math.hypot(x - .7, y - .23)); return [(x + (x - .7) * o) * 200, (y + (y - .23) * o) * 200]; }); });
+      onPaper(c, () => { [[cloud, 3.8], [ring(9, a => [120 + Math.cos(a) * 4.8, 93 + Math.sin(a) * 4.8]), 3.4], [ring(9, a => [111 + Math.cos(a) * 3, 104 + Math.sin(a) * 3]), 3.4]].forEach(([p, w]) => { smooth(c, p); c.fillStyle = '#fff'; c.fill(); pen(c, p, r, w, true); }); }); turned(c, STEP.heart, 4, 1); }],
     bye: [150, 138, [who('star', 'star', 'glad', 75, 66, 100, 1, POSE.flower)]] };
   const paper = sheet.querySelector('.paper'), text = sheet.querySelector('.text'), home = document.body.dataset.title || document.title; let arts = [], beat = 0, path = '';
   function dress() { arts = [...text.querySelectorAll('canvas.art')].map((el, n) => { const [w, h, cast2, under, over] = ART[el.dataset.art], K = Math.max(2, DPR), c = el.getContext('2d'); el.width = w * K; el.height = h * K; el.style.setProperty('--ar', w + '/' + h);
-    return () => { const t = performance.now() / 1000, b = reduce ? 0 : Math.floor(t * 5) % 3; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, w, h); inColor(chalk(), 0, () => { if (under) under(c, rng(77 + n * 9 + b * 977)); cast2.forEach(q => q.draw(c, t)); if (over) over(c, rng(33 + n * 9 + b * 977)); }); }; }); arts.forEach(f => f()); }
+    return () => { const t = performance.now() / 1000, b = reduce ? 0 : Math.floor(t * BOIL) % 3; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, w, h); inColor(chalk(), 0, () => { if (under) under(c, wobbly(77 + n * 9, b, 977)); cast2.forEach(q => q.draw(c, t)); if (over) over(c, wobbly(33 + n * 9, b, 977)); }); }; }); arts.forEach(f => f()); }
   repaint = () => arts.forEach(f => f());
   /* the first screen ends partway into the next section, so there's clearly more below */
   function peek() { const next = text.querySelector('.how'); if (!next) return; next.style.marginTop = ''; if (small) return; const top = next.getBoundingClientRect().top - text.getBoundingClientRect().top, free = parseFloat(getComputedStyle(next).marginTop); next.style.marginTop = clamp(free + paper.clientHeight - 132 - top, 28, 110) + 'px'; }
@@ -562,7 +597,7 @@ const pose2 = (c, q, x, t, { joy = 0, walk = 0, up = 0, zoom = 1, alpha = 1, til
 const handOf = (q, n) => { const [side, a, l] = (q.joy ? q.pose.joy : q.pose.rest)[n], h = q.hand, s = q.s, r = l * s + s * .031, x = (side > 0 ? h.r : h.l) * s + Math.cos(a) * r, y = (h.y - q.foot) * s + Math.sin(a) * r, k = q.zoom * (1 + q.sq), v = q.zoom * (1 - q.sq), c = Math.cos(q.rot), d = Math.sin(q.rot); return [q.x + x * k * c - y * v * d, q.y + q.foot * s + x * k * d + y * v * c]; };
 /* a scene fades as one picture: fading each piece would show every place two strokes overlap */
 const fadeTo = (c, a) => { c.canvas.style.opacity = a; };
-const ink2 = (c, p, t, w = 2.6, shut = false, col = chalk()) => pen(c, p, rng(61 + (reduce ? 0 : Math.floor(t * 5) % 3) * 977), w, shut, col);
+const ink2 = (c, p, t, w = 2.6, shut = false, col = chalk()) => pen(c, p, wobbly(61, reduce ? 0 : Math.floor(t * BOIL) % 3, 977), w, shut, col);
 const grip = (c, [x, y], s, t) => { const h = s * .044; c.beginPath(); c.ellipse(x, y, h, h * .9, 0, 0, 7); c.fillStyle = '#fff'; c.fill(); ink2(c, ring(8, a => [x + Math.cos(a) * h, y + Math.sin(a) * h * .9]), t, s * .034, true, INK); };
 const heartAt = (c, x, y, s, a) => { if (a <= 0) return; c.save(); c.globalAlpha = a; smooth(c, BODY.heart().map(q => [x + q[0] * s, y + q[1] * s])); c.fillStyle = '#FF7A8C'; c.fill(); c.restore(); };
 /* a small bunch, held where the stems cross */
@@ -649,7 +684,6 @@ away = () => !small && !!at_; goHome = () => { if (at_) jump(0); };
 }
 /* on a phone, pulling up once more when the page has already ended goes back to the top. It waits for the page to stop bouncing, or the browser drops the scroll */
 { const top = () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }), ended = () => scrollY + innerHeight >= root.scrollHeight - 3; let from = null;
-  document.getElementById('again').addEventListener('click', top);
   addEventListener('touchstart', e => { from = small && loaded && !paused && !held && e.touches.length === 1 && !e.target.closest('dialog') && ended() ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener('touchend', e => { if (from !== null && !held && !stroke && from - e.changedTouches[0].clientY > 60) setTimeout(() => ended() && top(), 380); from = null; }, { passive: true }); }
 { let was = small; addEventListener('resize', () => { if (small !== was) { if (small) show(0); else sts.forEach(s => { cue2(s.querySelector('.act'), false); }); was = small; } how.inert = !small; reached(); stages.forEach(s => { if (s.on && reduce) act(s, SCENES[s.i].still); }); }); }
